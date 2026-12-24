@@ -887,9 +887,13 @@ el('fab').addEventListener('click',function(){
   openSheet('إضافة سريعة',body,'');
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()});
-(function(){var h=(location.hash||'').replace(/^#/,'');if(!h)return;var parts=h.split('/');
+function applyHash(){var h=(location.hash||'').replace(/^#/,'');var parts=h.split('/');
  if(['home','days','pay','cars','exp'].indexOf(parts[0])>=0)U.tab=parts[0];
- if(parts[1]&&/^\d{4}-\d{2}$/.test(parts[1]))U.month=parts[1];})();
+ if(parts[1]&&/^\d{4}-\d{2}$/.test(parts[1])){U.month=parts[1];return true}
+ return false}
+(function(){var had=applyHash();
+ if(!had){var any=S.workdays.length||S.expenses.length||S.maintenance.length;if(!any&&U.month<'2027-01')U.month='2027-01'}})();
+window.addEventListener('hashchange',function(){applyHash();render()});
 render();
 </script>
 </body>
