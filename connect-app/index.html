@@ -803,11 +803,47 @@ function gateBox(inner){
     inner+'</div>'+
     '<div class="xs muted center" style="margin-top:12px">التطبيق ده خاص بآيمن وبس.</div></div>';
 }
+
+/* ------------------------------------------------------------- biometrics */
+var BIOKEY='connect_ops_bio';
+function bioRec(){try{return JSON.parse(localStorage.getItem(BIOKEY)||'null')}catch(e){return null}}
+function b64buf(buf){var a=new Uint8Array(buf),b='';for(var i=0;i<a.length;i++)b+=String.fromCharCode(a[i]);return btoa(b)}
+function unb64(s){var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function bioSupported(){return !!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&window.isSecureContext)}
+function enableBio(){
+  if(!bioSupported()){toast('الجهاز أو المتصفح مش بيدعم البصمة');return}
+  var ch=new Uint8Array(32);crypto.getRandomValues(ch);
+  var uidb=new Uint8Array(16);crypto.getRandomValues(uidb);
+  navigator.credentials.create({publicKey:{
+    challenge:ch,
+    rp:{id:location.hostname,name:'Connect'},
+    user:{id:uidb,name:'ayman',displayName:'Ayman'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',requireResidentKey:false},
+    timeout:60000,attestation:'none'
+  }}).then(function(c){
+    try{localStorage.setItem(BIOKEY,JSON.stringify({id:b64buf(c.rawId),at:Date.now()}))}catch(e){}
+    toast('تم تشغيل الدخول بالبصمة');closeSheet();
+  }).catch(function(e){toast('البصمة مش اتسجلت — جرّب تاني من الإعدادات')});
+}
+function disableBio(){try{localStorage.removeItem(BIOKEY)}catch(e){}toast('اتلغت البصمة');closeSheet()}
+function bioUnlock(){
+  var r=bioRec();if(!r||!bioSupported())return;
+  var ch=new Uint8Array(32);crypto.getRandomValues(ch);
+  navigator.credentials.get({publicKey:{challenge:ch,allowCredentials:[{id:unb64(r.id),type:'public-key'}],userVerification:'required',timeout:60000}})
+   .then(function(a){
+     if(a){setUnlocked(true);lockChrome(false);render();toast('أهلاً يا آيمن')}
+     else{var e2=el('pinErr');if(e2)e2.textContent='البصمة مجابتش نتيجة، استخدم الرمز.'}
+   })
+   .catch(function(){var e2=el('pinErr');if(e2)e2.textContent='البصمة مجابتش نتيجة، استخدم الرمز.'});
+}
+
 function showLock(){
   gateBox('<div class="sm muted" style="margin:6px 0 14px">أدخل رمز الدخول</div>'+
     '<input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••" style="text-align:center;font-size:26px;letter-spacing:10px;font-weight:800">'+
     '<div id="pinErr" class="sm" style="color:var(--red);min-height:20px;margin:8px 0 2px"></div>'+
     '<button class="btn primary wide" data-act="pin-go">دخول</button>'+
+    (bioRec()&&bioSupported()?'<button class="btn wide" data-act="bio-go" style="margin-top:8px">🖐️ دخول بالبصمة</button>':'')+
     '<button class="lnk" data-act="pin-forgot" style="margin-top:14px">نسيت الرمز؟</button>');
   var i=el('pinIn');if(i){i.focus();i.addEventListener('keydown',function(e){if(e.key==='Enter')doPin()})}
 }
@@ -865,9 +901,13 @@ function doRecovery(){
   });
 }
 function openPinChange(){
-  var body='<div class="sm muted" style="margin-bottom:12px">تقدر تقفل التطبيق دلوقتي، أو تغيّر الرمز.</div>'+
+  var bio=bioRec();
+  var body='<div class="sm muted" style="margin-bottom:12px">تقدر تقفل التطبيق دلوقتي، أو تغيّر الرمز، أو تشغّل الدخول بالبصمة.</div>'+
     '<button class="btn wide" data-act="lock-now" style="margin-bottom:8px">🔒 اقفل التطبيق</button>'+
-    '<button class="btn wide" data-act="pin-change-go">🔑 تغيير رمز الدخول</button>';
+    '<button class="btn wide" data-act="pin-change-go" style="margin-bottom:8px">🔑 تغيير رمز الدخول</button>'+
+    (bio?'<button class="btn wide" data-act="bio-off">🖐️ إلغاء الدخول بالبصمة</button>'
+        :'<button class="btn wide" data-act="bio-on">🖐️ تشغيل الدخول بالبصمة</button>')+
+    '<div class="xs muted" style="margin-top:12px">البصمة شغالة على أندرويد/كروم من صفحة https. رمز الدخول بيفضل بديل لو البصمة مش متاحة.</div>';
   openSheet('الأمان',body,'');
 }
 function boot(){
@@ -1081,6 +1121,9 @@ document.addEventListener('click',function(ev){
     case 'lock-now': closeSheet(); setUnlocked(false); showLock(); break;
     case 'pin-change-go': closeSheet(); showPinSetup(true); break;
     case 'pin-go': doPin(); break;
+    case 'bio-go': bioUnlock(); break;
+    case 'bio-on': enableBio(); break;
+    case 'bio-off': disableBio(); break;
     case 'pin-forgot': showForgot(); break;
     case 'pin-back': showLock(); break;
     case 'rec-go': doRecovery(); break;
