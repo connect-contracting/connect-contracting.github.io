@@ -225,7 +225,7 @@ var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يون
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
 var COUNTED={work:1,calibration:1};
-var CATS=['تأمينات','ضرايب','خطوط مكالمات','إيجار','بنزين','مشتريات','أخرى'];
+var CATS=['تأمينات','ضرايب','خطوط مكالمات','إيجار','إيجار عربيات نقل','بنزين','مشتريات','أخرى'];
 var ACTIONS=['تركيب','معايرة','صيانة','تغيير','فحص','تركيب + معايرة','تسليم مواد','رفع تقرير'];
 var MTYPES=['زيت وفلاتر','إطارات','فرامل','كهرباء','سمكرة','ميكانيكا','غسيل','رخصة','قطع غيار','أخرى'];
 
@@ -601,7 +601,7 @@ function openSettings(){
         '<label class="f"><span>بدل اليوم اللي فيه مبيت</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightDayAllowance==null?'':S.settings.overnightDayAllowance)+'" placeholder="200"></label></div>';
   body+='<div class="xs muted" style="margin:-6px 2px 12px">قاعدة آيمن: اليوم العادي ١٢٠ج، واليوم اللي فيه مبيت ٢٠٠ج بدل الـ١٢٠ (مش ١٢٠ + ٨٠).</div>';
   body+='<label class="f"><span>سعر يوم رجب (إيجار باليوم)</span><input type="number" inputmode="decimal" id="f_rent" value="'+(S.settings.rentalRate==null?'':S.settings.rentalRate)+'" placeholder="مش متحدد"></label>';
-  body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استيراد نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button></div>';
+  body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استيراد نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button><button class="btn" data-act="security">🔒 الأمان</button></div>';
   body+='<div class="xs muted" style="margin-top:14px">البيانات محفوظة على الجهاز ده (المتصفح). خد نسخة احتياطية كل فترة، أو استوردها على جهاز تاني.</div>';
   var footer='<button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button>';
   openSheet('الإعدادات',body,footer);
@@ -762,6 +762,107 @@ function openTrash(){
   openSheet('السلة',body,'');
 }
 
+
+/* ------------------------------------------------------------ access gate */
+var PINKEY='connect_ops_pin', SESSKEY='connect_ops_unlocked';
+function pinRec(){try{return JSON.parse(localStorage.getItem(PINKEY)||'null')}catch(e){return null}}
+function savePinRec(o){try{localStorage.setItem(PINKEY,JSON.stringify(o))}catch(e){}}
+function hexOf(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2)}).join('')}
+function hashStr(t){
+  if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+    return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(hexOf);
+  }
+  var h=5381;for(var i=0;i<t.length;i++){h=((h<<5)+h+t.charCodeAt(i))|0}
+  return Promise.resolve('fb'+(h>>>0).toString(16));
+}
+function newSalt(){var a='abcdefghijkmnpqrstuvwxyz23456789',o='';for(var i=0;i<12;i++)o+=a[Math.floor(Math.random()*a.length)];return o}
+function newCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',o='';for(var i=0;i<4;i++){if(i)o+='-';for(var j=0;j<4;j++)o+=a[Math.floor(Math.random()*a.length)]}return o}
+function unlocked(){try{return sessionStorage.getItem(SESSKEY)==='1'}catch(e){return false}}
+function setUnlocked(v){try{if(v)sessionStorage.setItem(SESSKEY,'1');else sessionStorage.removeItem(SESSKEY)}catch(e){}}
+function lockChrome(on){el('tabs').style.visibility=on?'hidden':'';el('fab').style.display=on?'none':''}
+function gateBox(inner){
+  lockChrome(true);
+  el('view').innerHTML='<div style="max-width:400px;margin:9vh auto 0">'+
+    '<div class="card pad center" style="padding:26px 20px">'+
+    '<img src="https://www.connect-cont.com/logo-icon-180.png" alt="" style="width:64px;height:64px;border-radius:18px;background:#fff;padding:6px;box-shadow:0 6px 18px -8px rgba(13,28,46,.4)">'+
+    '<div style="font-weight:800;font-size:18px;margin-top:10px">Connect — إدارة الشركة</div>'+
+    inner+'</div>'+
+    '<div class="xs muted center" style="margin-top:12px">التطبيق ده خاص بآيمن وبس.</div></div>';
+}
+function showLock(){
+  gateBox('<div class="sm muted" style="margin:6px 0 14px">أدخل رمز الدخول</div>'+
+    '<input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••" style="text-align:center;font-size:26px;letter-spacing:10px;font-weight:800">'+
+    '<div id="pinErr" class="sm" style="color:var(--red);min-height:20px;margin:8px 0 2px"></div>'+
+    '<button class="btn primary wide" data-act="pin-go">دخول</button>'+
+    '<button class="lnk" data-act="pin-forgot" style="margin-top:14px">نسيت الرمز؟</button>');
+  var i=el('pinIn');if(i){i.focus();i.addEventListener('keydown',function(e){if(e.key==='Enter')doPin()})}
+}
+function doPin(){
+  var rec=pinRec();var v=(el('pinIn')||{}).value||'';
+  var err=el('pinErr');
+  if(!rec)return;
+  hashStr(v+':'+rec.salt).then(function(h){
+    if(h===rec.pin){setUnlocked(true);lockChrome(false);render();toast('أهلاً يا آيمن')}
+    else{if(err)err.textContent='الرمز غلط، جرّب تاني';var i=el('pinIn');if(i){i.value='';i.focus()}}
+  });
+}
+function showPinSetup(isReset){
+  gateBox('<div class="sm muted" style="margin:6px 0 14px">'+(isReset?'اختار رمز دخول جديد':'اعمل رمز دخول خاص بيك (٤ أرقام على الأقل)')+'</div>'+
+    '<input id="pinNew" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="الرمز" style="text-align:center;font-size:22px;letter-spacing:8px;font-weight:800;margin-bottom:10px">'+
+    '<input id="pinNew2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="تأكيد الرمز" style="text-align:center;font-size:22px;letter-spacing:8px;font-weight:800">'+
+    '<div id="pinErr" class="sm" style="color:var(--red);min-height:20px;margin:8px 0 2px"></div>'+
+    '<button class="btn primary wide" data-act="pin-save">حفظ الرمز</button>');
+  var i=el('pinNew');if(i)i.focus();
+}
+function doPinSave(isReset){
+  var a=(el('pinNew')||{}).value||'',b=(el('pinNew2')||{}).value||'',err=el('pinErr');
+  if(a.length<4){err.textContent='الرمز لازم ٤ أرقام على الأقل';return}
+  if(a!==b){err.textContent='الرمزين مش زي بعض';return}
+  var salt=newSalt();
+  hashStr(a+':'+salt).then(function(h){
+    var rec=pinRec()||{};
+    var code=rec.code||newCode();
+    hashStr(code+':'+salt).then(function(rh){
+      savePinRec({salt:salt,pin:h,code:code,rec:rh,setAt:Date.now()});
+      if(!rec.code){showRecovery(code)}else{setUnlocked(true);lockChrome(false);render();toast('تم تغيير الرمز')}
+    });
+  });
+}
+function showRecovery(code){
+  gateBox('<div class="sm muted" style="margin:6px 0 10px">احفظ كود الاستعادة ده في مكان آمن. لو نسيت الرمز، بيه بس تقدر تدخل وتعمل رمز جديد.</div>'+
+    '<div class="money" style="font-size:24px;font-weight:800;letter-spacing:3px;background:#f4f0ec;border-radius:14px;padding:14px 8px;margin:6px 0 14px">'+esc(code)+'</div>'+
+    '<button class="btn primary wide" data-act="pin-done">حفظت الكود — افتح التطبيق</button>');
+}
+function showForgot(){
+  gateBox('<div class="sm muted" style="margin:6px 0 14px">اكتب كود الاستعادة اللي ظهرلك أول مرة</div>'+
+    '<input id="recIn" type="text" autocomplete="off" placeholder="XXXX-XXXX" style="text-align:center;font-size:20px;letter-spacing:3px;font-weight:800">'+
+    '<div id="pinErr" class="sm" style="color:var(--red);min-height:20px;margin:8px 0 2px"></div>'+
+    '<button class="btn primary wide" data-act="rec-go">تحقق</button>'+
+    '<button class="lnk" data-act="pin-back" style="margin-top:14px">رجوع</button>');
+  var i=el('recIn');if(i)i.focus();
+}
+function doRecovery(){
+  var rec=pinRec();var v=((el('recIn')||{}).value||'').trim().toUpperCase();
+  var err=el('pinErr');
+  if(!rec)return;
+  hashStr(v+':'+rec.salt).then(function(h){
+    if(h===rec.rec){showPinSetup(true)}
+    else{err.textContent='الكود غلط'}
+  });
+}
+function openPinChange(){
+  var body='<div class="sm muted" style="margin-bottom:12px">تقدر تقفل التطبيق دلوقتي، أو تغيّر الرمز.</div>'+
+    '<button class="btn wide" data-act="lock-now" style="margin-bottom:8px">🔒 اقفل التطبيق</button>'+
+    '<button class="btn wide" data-act="pin-change-go">🔑 تغيير رمز الدخول</button>';
+  openSheet('الأمان',body,'');
+}
+function boot(){
+  var rec=pinRec();
+  if(!rec){showPinSetup(false);return}
+  if(unlocked()){lockChrome(false);render();return}
+  showLock();
+}
+
 /* --------------------------------------------------------------- actions */
 function toTrash(type,item,label,kindLabel){
   S.trash.push({id:uid('t'),type:type,label:label,kindLabel:kindLabel||'',date:item.date||'',data:item,deletedAt:Date.now()});
@@ -867,6 +968,15 @@ document.addEventListener('click',function(ev){
     case 'car-filter': U.carFilter=id;render();break;
     case 'exp-cat': U.expCat=id;render();break;
     case 'backup': backup(); break;
+    case 'security': closeSheet(); setTimeout(openPinChange,60); break;
+    case 'lock-now': closeSheet(); setUnlocked(false); showLock(); break;
+    case 'pin-change-go': closeSheet(); showPinSetup(true); break;
+    case 'pin-go': doPin(); break;
+    case 'pin-forgot': showForgot(); break;
+    case 'pin-back': showLock(); break;
+    case 'rec-go': doRecovery(); break;
+    case 'pin-save': doPinSave(); break;
+    case 'pin-done': setUnlocked(true); lockChrome(false); render(); toast('أهلاً يا آيمن'); break;
     case 'restore': restore(); break;
     case 'trash': closeSheet(); setTimeout(openTrash,60); break;
     case 'restore-item': {
@@ -897,8 +1007,8 @@ function applyHash(){var h=(location.hash||'').replace(/^#/,'');var parts=h.spli
  return false}
 (function(){var had=applyHash();
  if(!had){var any=S.workdays.length||S.expenses.length||S.maintenance.length;if(!any&&U.month<'2027-01')U.month='2027-01'}})();
-window.addEventListener('hashchange',function(){applyHash();render()});
-render();
+window.addEventListener('hashchange',function(){applyHash();if(unlocked())render()});
+boot();
 </script>
 </body>
 </html>
