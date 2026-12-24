@@ -540,8 +540,15 @@ function openSheet(title,body,footer){
   var s=el('sheet');
   s.innerHTML='<div class="grab"></div><div class="sheet-h"><b>'+title+'</b><div class="grow"></div><button class="iconbtn" data-act="close" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sheet-b">'+body+'</div>'+(footer?'<div class="sheet-f">'+footer+'</div>':'');
   s.classList.add('on');el('scrim').classList.add('on');
+  try{history.pushState({k:'sheet'},'','#'+(location.hash||'').replace(/^#/,''))}catch(e){}
 }
-function closeSheet(){el('sheet').classList.remove('on');el('scrim').classList.remove('on')}
+function sheetOpen(){return el('sheet').classList.contains('on')}
+function hideSheet(){el('sheet').classList.remove('on');el('scrim').classList.remove('on')}
+function closeSheet(){
+  if(!sheetOpen())return;
+  hideSheet();
+  try{history.back()}catch(e){}
+}
 
 function recentSites(){
   var seen={},out=[];
@@ -1051,7 +1058,7 @@ document.addEventListener('click',function(ev){
   var b=ev.target.closest?ev.target.closest('[data-act],[data-tab],[data-mo]'):null;
   if(!b)return;
   var act=b.getAttribute('data-act'),id=b.getAttribute('data-id');
-  if(b.hasAttribute('data-tab')){U.tab=b.getAttribute('data-tab');render();return}
+  if(b.hasAttribute('data-tab')){U.tab=b.getAttribute('data-tab');render();try{history.pushState({k:'tab',tab:U.tab},'','#'+U.tab)}catch(e){}return}
   if(b.hasAttribute('data-mo')){U.month=monthAdd(U.month,parseInt(b.getAttribute('data-mo'),10));render();return}
   var sh=el('sheet');
   switch(act){
@@ -1199,6 +1206,26 @@ document.addEventListener('click',function(ev){
     }
   }
 });
+
+/* ------------------------------------------------------------ back button */
+var backGuardAt=0;
+function goTab(t){
+  U.tab=t;render();
+  try{history.pushState({k:'tab',tab:t},'','#'+t)}catch(e){}
+}
+window.addEventListener('popstate',function(ev){
+  var st=ev.state||{};
+  if(sheetOpen()){hideSheet();return}
+  if(st.k==='sheet'){return}
+  if(st.k==='tab'&&st.tab){if(U.tab!==st.tab){U.tab=st.tab;render()}return}
+  if(U.tab!=='home'){U.tab='home';render();try{history.pushState({k:'tab',tab:'home'},'','#home')}catch(e){}return}
+  var now=Date.now();
+  if(now-backGuardAt<3000){return}
+  backGuardAt=now;
+  try{history.pushState({k:'home'},'','#home')}catch(e){}
+  toast('اضغط رجوع مرة تانية للخروج');
+});
+
 el('scrim').addEventListener('click',closeSheet);
 el('btnSettings').addEventListener('click',openSettings);
 el('fab').addEventListener('click',function(){
@@ -1217,6 +1244,7 @@ function applyHash(){var h=(location.hash||'').replace(/^#/,'');var parts=h.spli
 (function(){var had=applyHash();
  if(!had){var any=S.workdays.length||S.expenses.length||S.maintenance.length;if(!any&&U.month<'2027-01')U.month='2027-01'}})();
 window.addEventListener('hashchange',function(){applyHash();if(unlocked())render()});
+try{history.replaceState({k:'home'},'','#'+(U.tab||'home'))}catch(e){}
 boot();
 </script>
 </body>
