@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 09:26';
+var BUILD='2026-12-24 · 09:30';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -584,9 +584,9 @@ function dmyToIso(v){
   return y+'-'+pad(mo)+'-'+pad(d);
 }
 function dateField(id,iso,label){
-  return '<label class="f"><span>'+label+'</span><div style="display:flex;gap:8px;align-items:stretch">'+
-    '<input id="'+id+'" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" value="'+isoToDmy(iso)+'" style="flex:1;text-align:center;font-weight:700">'+
-    '<button type="button" class="btn" data-act="pick-date" data-target="'+id+'" aria-label="تقويم" style="padding:0 14px;font-size:16px">📅</button>'+
+  return '<label class="f" style="grid-column:1/-1;width:100%"><span>'+label+'</span><div style="display:flex;gap:8px;align-items:stretch;width:100%">'+
+    '<input id="'+id+'" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" value="'+isoToDmy(iso)+'" style="flex:1 1 auto;min-width:0;width:100%;text-align:center;font-weight:700;font-size:18px;letter-spacing:.5px;height:54px;padding:0 12px">'+
+    '<button type="button" class="btn" data-act="pick-date" data-target="'+id+'" aria-label="تقويم" style="flex:0 0 54px;width:54px;min-width:54px;height:54px;padding:0;font-size:20px;line-height:1">📅</button>'+
     '<input type="date" id="'+id+'_p" value="'+(iso||'')+'" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0">'+
   '</div></label>';
 }
