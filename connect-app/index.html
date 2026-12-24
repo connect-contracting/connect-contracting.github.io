@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 09:22';
+var BUILD='2026-12-24 · 09:26';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -250,18 +250,18 @@ var PHOTOS={"s_abdeldayem": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true}}
   var D={
-    version:4, createdAt:Date.now(), updatedAt:Date.now(),
+    version:5, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
-      st('s_allam','علام','قائد فريق',9000),
-      st('s_hamada','حمادة','قائد فريق',9000),
-      st('s_essam','عصام','سواق',4000,6000),
-      st('s_abdelghani','عبدالغني','سواق',12000),
-      st('s_taha','طه','فني',6000),
-      st('s_abdelaleem','عبدالعليم','فني',8000),
       st('s_karim','كريم','فني',6000),
+      st('s_abdelaleem','عبدالعليم','فني',8000),
       st('s_zeyad','زياد','ريجر',8000),
-      st('s_abdeldayem','عبدالدايم','فني',4500)
+      st('s_hamada','حمادة','قائد فريق',9000),
+      st('s_allam','علام','قائد فريق',9000),
+      st('s_taha','طه','فني',6000),
+      st('s_abdeldayem','عبدالدايم','فني',4500),
+      st('s_abdelghani','عبدالغني','سواق',12000),
+      st('s_essam','عصام','سواق',4000,6000)
     ],
     cars:[
       {id:'c_9341',plate:'ب ص م 9341',driver:'عصام',name:'عربية عصام'},
@@ -296,6 +296,22 @@ var S=(function(){
     if((s.version||1)<4){
       s.staff.forEach(function(p){if(!p.photo&&PHOTOS[p.id])p.photo=PHOTOS[p.id]});
       s.version=4;
+    }
+    if((s.version||1)<5){
+      var ord=['s_karim','s_abdelaleem','s_zeyad','s_hamada','s_allam','s_taha','s_abdeldayem'];
+      function rank(p){
+        var i=ord.indexOf(p.id);
+        if(i>=0)return i;
+        if(p.id==='s_abdelghani')return 100;
+        if(p.id==='s_essam')return 101;
+        return 90;
+      }
+      s.staff=s.staff.map(function(p,i){return {p:p,i:i}}).sort(function(a,b){
+        var ra=rank(a.p),rb=rank(b.p);
+        if(ra!==rb)return ra-rb;
+        return a.i-b.i;
+      }).map(function(x){return x.p});
+      s.version=5;
     }
     return s;
   }catch(e){return defaultState()}
