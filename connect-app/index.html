@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 10:26';
+var BUILD='2026-12-24 · 10:28';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -642,7 +642,7 @@ function openWorkday(id){
   body+='<div class="two">'+dateField('f_date',w?w.date:todayISO(),'التاريخ')+'<label class="f"><span>التيم</span></label><div class="chips" style="padding-top:2px"><button class="chip" data-teamsel="1" aria-pressed="'+(team===1?'true':'false')+'">تيم ١</button><button class="chip" data-teamsel="2" aria-pressed="'+(team===2?'true':'false')+'">تيم ٢</button></div></div>';
   if(isNew){
     body+='<label class="f"><span>مين اللي اشتغل؟ (اختار واحد أو أكتر)</span></label><div class="chips" id="teamChips" style="flex-wrap:wrap;overflow:visible">';
-    S.staff.filter(function(p){return p.active!==false&&p.noPlan!==true}).forEach(function(p){
+    S.staff.filter(function(p){return p.active!==false}).forEach(function(p){
       body+='<button class="chip" data-team="'+p.id+'" aria-pressed="false">'+esc(p.name)+'</button>';
     });
     body+='</div>';
