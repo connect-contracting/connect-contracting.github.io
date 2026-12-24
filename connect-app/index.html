@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 10:42';
+var BUILD='2026-12-24 · 14:06';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -250,7 +250,7 @@ var PHOTOS={"s_abdeldayem": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll,noPlan){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true,noPlan:!!noPlan}}
   var D={
-    version:9, createdAt:Date.now(), updatedAt:Date.now(),
+    version:10, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
       st('s_ayman','أيمن','صاحب الشركة',10000,0,true,true),
@@ -339,6 +339,10 @@ var S=(function(){
     if((s.version||1)<9){
       s.bonuses=s.bonuses||{};
       s.version=9;
+    }
+    if((s.version||1)<10){
+      if(s.lastBackupAt===undefined)s.lastBackupAt=null;
+      s.version=10;
     }
     return s;
   }catch(e){return defaultState()}
@@ -445,6 +449,12 @@ function viewHome(){
   h+='</div>';
   if(m<'2027-01'){
     h+='<div class="notice" style="margin-top:12px"><span>ℹ️</span><div>التطبيق محسوب يبدأ من <b>يناير ٢٠٢٧</b>. الشهور اللي قبل كده فاضية، وأي بيانات تدخلها بتتحفظ زي ما هي.</div></div>';
+  }
+  var bAge=backupAgeDays();
+  if(bAge===null||bAge>=7){
+    h+='<div class="notice" style="margin-top:12px;background:#fff5e8;border-color:#f0dcc0"><span>💾</span><div>'+
+       (bAge===null?'لسه معملتش نسخة احتياطية. البيانات على الجهاز ده بس — لو اتمسح الكاش هتضيع.':'آخر نسخة احتياطية من <b>'+bAge+' يوم</b>. خد نسخة النهاردة عشان متضيعش حاجة.')+
+       ' <button class="lnk" data-act="backup" style="font-size:12.5px;font-weight:800">خد نسخة الآن</button></div></div>';
   }
   h+='<div class="btnrow" style="margin-top:14px">'+
      '<button class="btn primary" data-act="add-day" style="flex:1">+ بلانة</button>'+
@@ -733,15 +743,18 @@ function openSettings(){
   body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
         '<label class="f"><span>بدل اليوم اللي فيه مبيت</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightDayAllowance==null?'':S.settings.overnightDayAllowance)+'" placeholder="200"></label></div>';
   body+='<div class="xs muted" style="margin:-6px 2px 12px">قاعدة آيمن: اليوم العادي ١٢٠ج، واليوم اللي فيه مبيت ٢٠٠ج بدل الـ١٢٠ (مش ١٢٠ + ٨٠).</div>';
-  body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استيراد نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button><button class="btn" data-act="security">🔒 الأمان</button></div>';
-  body+='<div class="xs muted" style="margin-top:14px">البيانات محفوظة على الجهاز ده (المتصفح). خد نسخة احتياطية كل فترة، أو استوردها على جهاز تاني.</div>';
+  var bAge=backupAgeDays();
+  var bTxt=bAge===null?'لسه معملتش أي نسخة احتياطية.':(bAge===0?'آخر نسخة احتياطية: النهاردة.':(bAge===1?'آخر نسخة احتياطية: إمبارح.':'آخر نسخة احتياطية من '+bAge+' يوم.'));
+  body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn primary" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استرجاع نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button><button class="btn" data-act="security">🔒 الأمان</button></div>';
+  body+='<div class="xs" style="margin-top:10px;font-weight:700;color:'+(bAge===null||bAge>=7?'#a3281f':'#2f7d5b')+'">'+bTxt+'</div>';
+  body+='<div class="xs muted" style="margin-top:6px">البيانات محفوظة على الجهاز ده (المتصفح) بس. النسخة الاحتياطية ملف JSON بتاريخه، بيتفتح ويتحفظ في Drive أو يتبعت واتساب، وبيسترجع كل حاجة على أي جهاز.</div>';
   body+='<div class="xs muted" style="margin-top:6px;opacity:.7">نسخة التطبيق: '+BUILD+'</div>';
   var footer='<button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button>';
   openSheet('الإعدادات',body,footer);
 }
 function openStaff(){
   var body='';
-  body+='<div class="notice info" style="margin-bottom:12px"><span>👥</span><div>المرتب الثابت لكل واحد، وأي بند ثابت (زي نص إيجار عربية عصام). آيمن وخليل مش في الكشف.</div></div>';
+  body+='<div class="notice info" style="margin-bottom:12px"><span>👥</span><div>المرتب الثابت لكل واحد، وأي بند ثابت. أيمن وخليل أصحاب الشركة ومرتبهم 10,000 وبيدخلوا البلانة عادي.</div></div>';
   S.staff.forEach(function(p){
     body+='<div class="card" style="margin-bottom:8px"><div class="item" style="border:0" data-act="edit-staff" data-id="'+p.id+'">'+avHTML(p)+'<div class="grow"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.role||'')+(p.inPayroll?'':' · إيجار باليوم')+'</div></div><div class="amt money">'+(p.inPayroll?money(p.salary):'—')+'</div></div></div>';
   });
@@ -908,10 +921,33 @@ function exportPayrollImage(m){
   var go=function(){shareCanvas(payrollCanvas(m),'Connect-payroll-'+m+'.png')};
   if(document.fonts&&document.fonts.load){document.fonts.load('800 40px Cairo').then(go).catch(go)}else go();
 }
+function shareFile(blob,name,mime,title,text){
+  try{
+    var file=new File([blob],name,{type:mime});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      return navigator.share({files:[file],title:title,text:text}).then(function(){return true}).catch(function(){return false});
+    }
+  }catch(e){}
+  return Promise.resolve(false);
+}
+function backupDone(){
+  S.lastBackupAt=Date.now();
+  save();render();
+}
 function backup(){
-  var data=JSON.stringify(S,null,1);
-  download(new Blob([data],{type:'application/json'}),'connect-backup-'+todayISO()+'.json');
-  toast('تم تنزيل النسخة الاحتياطية');
+  var payload={app:'connect-app',exportedAt:new Date().toISOString(),state:S};
+  var name='connect-backup-'+todayISO()+'.json';
+  var blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
+  shareFile(blob,name,'application/json','نسخة احتياطية — Connect','نسخة بيانات Connect بتاريخ '+dayLabel(todayISO())).then(function(ok){
+    if(ok){backupDone();toast('اتحفظت — اختارت Drive أو واتساب')}
+    else{
+      download(blob,name);backupDone();toast('اتنزلت النسخة على الجهاز');
+    }
+  });
+}
+function backupAgeDays(){
+  if(!S.lastBackupAt)return null;
+  return Math.floor((Date.now()-S.lastBackupAt)/86400000);
 }
 function restore(){
   var inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';
@@ -920,10 +956,17 @@ function restore(){
     var rd=new FileReader();
     rd.onload=function(){
       try{
-        var s=JSON.parse(rd.result);
-        if(!s||!s.staff)throw new Error('bad');
-        if(!confirm('استيراد النسخة دي؟ البيانات الحالية هتتستبدل.'))return;
-        S=s;save();render();closeSheet();toast('تم استيراد النسخة');
+        var raw=JSON.parse(rd.result);
+        var st=raw&&raw.state?raw.state:raw;
+        if(!st||!st.staff||!st.staff.length)throw new Error('bad');
+        var when=raw&&raw.exportedAt?new Date(raw.exportedAt):null;
+        var msg='استرجاع النسخة دي؟ البيانات الحالية هتتستبدل.';
+        if(when)msg='نسخة بتاريخ '+dayLabel(when.toISOString().slice(0,10))+' — استرجاعها؟ البيانات الحالية هتتستبدل.';
+        if(!confirm(msg))return;
+        st.bonuses=st.bonuses||{};st.trash=st.trash||[];
+        st.lastBackupAt=when?when.getTime():Date.now();
+        try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+        location.reload();
       }catch(e){toast('الملف مش صالح')}
     };
     rd.readAsText(f);
