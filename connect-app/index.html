@@ -405,7 +405,7 @@ function viewHome(){
     rec.slice(0,10).forEach(function(r){
       if(r.t==='work'){
         var p=staffById(r.x.staffId)||{name:'—'};
-        h+='<div class="item" data-act="edit-day" data-id="'+r.x.id+'">'+avHTML(p)+'<div class="grow"><div class="t">'+esc(p.name)+'</div><div class="d">'+dayLabel(r.d)+' · '+esc(r.x.site||r.x.action||'')+'</div></div><span class="pill '+(KIND[r.x.kind]||KIND.work).c+'">'+(KIND[r.x.kind]||KIND.work).t+'</span></div>';
+        h+='<div class="item" data-act="edit-day" data-id="'+r.x.id+'">'+avHTML(p)+'<div class="grow"><div class="t">'+esc(p.name)+'</div><div class="d">'+dayLabel(r.d)+' · تيم '+(r.x.team||1)+' · '+esc(r.x.site||r.x.action||'')+'</div></div><span class="pill '+(KIND[r.x.kind]||KIND.work).c+'">'+(KIND[r.x.kind]||KIND.work).t+'</span></div>';
       }else if(r.t==='exp'){
         h+='<div class="item" data-act="edit-exp" data-id="'+r.x.id+'"><div class="av" style="background:#fbe9e7;color:#a8322d">مص</div><div class="grow"><div class="t">'+esc(r.x.category)+'</div><div class="d">'+dayLabel(r.d)+(r.x.note?' · '+esc(r.x.note):'')+'</div></div><div class="amt exp money">'+money(r.x.amount)+'</div></div>';
       }else if(r.t==='dep'){
@@ -437,13 +437,20 @@ function viewDays(){
   }
   dates.forEach(function(d){
     var items=byDate[d];
+    items.sort(function(a,b){return (a.team||1)-(b.team||1)});
     h+='<div class="hd"><h2>'+dayLabel(d)+'</h2><span class="pill b">'+items.length+'</span></div><div class="card">';
+    var lastTeam=null;
     items.forEach(function(w){
+      var tm=w.team||1;
+      if(tm!==lastTeam){
+        h+='<div style="padding:7px 14px;background:#f7f3ee;border-bottom:1px solid var(--line2);font-size:11.5px;font-weight:800;color:var(--ink2);display:flex;justify-content:space-between"><span>تيم '+tm+'</span><span style="font-weight:700;color:var(--muted)">'+esc(w.site||'—')+'</span></div>';
+        lastTeam=tm;
+      }
       var p=staffById(w.staffId)||{name:'—',role:''};
       h+='<div class="item" data-act="edit-day" data-id="'+w.id+'">'+
         avHTML(p)+
         '<div class="grow"><div class="t">'+esc(p.name)+(w.overnight?' <span class="pill gd">مبيت</span>':'')+'</div>'+
-        '<div class="d">'+esc(w.site||'—')+(w.action?' · '+esc(w.action):'')+(w.note?' · '+esc(w.note):'')+'</div></div>'+
+        '<div class="d">'+(w.action?esc(w.action):'—')+(w.note?' · '+esc(w.note):'')+'</div></div>'+
         '<span class="pill '+(KIND[w.kind]||KIND.work).c+'">'+(KIND[w.kind]||KIND.work).t+'</span></div>';
     });
     h+='</div>';
@@ -559,11 +566,12 @@ function openWorkday(id){
   var w=id?S.workdays.filter(function(x){return x.id===id})[0]:null;
   var isNew=!w;
   var kind=w?w.kind:'work';
+  var team=w&&w.team?w.team:1;
   var overnight=w?!!w.overnight:false;
   var action=w?w.action:'';
   var sites=recentSites();
   var body='';
-  body+='<label class="f"><span>التاريخ</span><input type="date" id="f_date" value="'+(w?w.date:todayISO())+'"></label>';
+  body+='<div class="two"><label class="f"><span>التاريخ</span><input type="date" id="f_date" value="'+(w?w.date:todayISO())+'"></label><label class="f"><span>التيم</span></label><div class="chips" style="padding-top:2px"><button class="chip" data-teamsel="1" aria-pressed="'+(team===1?'true':'false')+'">تيم ١</button><button class="chip" data-teamsel="2" aria-pressed="'+(team===2?'true':'false')+'">تيم ٢</button></div></div>';
   if(isNew){
     body+='<label class="f"><span>مين اللي اشتغل؟ (اختار واحد أو أكتر)</span></label><div class="chips" id="teamChips" style="flex-wrap:wrap;overflow:visible">';
     S.staff.filter(function(p){return p.active!==false}).forEach(function(p){
@@ -588,6 +596,7 @@ function openWorkday(id){
   });
   sheet.querySelectorAll('[data-kind]').forEach(function(b){b.onclick=function(){kind=b.getAttribute('data-kind');sheet.querySelectorAll('[data-kind]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')})}});
   sheet.querySelectorAll('[data-action]').forEach(function(b){b.onclick=function(){var on=b.getAttribute('aria-pressed')==='true';sheet.querySelectorAll('[data-action]').forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed',on?'false':'true');action=on?'':b.getAttribute('data-action')}});
+  sheet.querySelectorAll('[data-teamsel]').forEach(function(b){b.onclick=function(){team=parseInt(b.getAttribute('data-teamsel'),10);sheet.querySelectorAll('[data-teamsel]').forEach(function(y){y.setAttribute('aria-pressed',y===b?'true':'false')})}});
   var nc=sheet.querySelector('#nightChip');if(nc)nc.onclick=function(){overnight=!overnight;nc.setAttribute('aria-pressed',overnight?'true':'false')};
   sheet._collect=function(){
     var date=(el('f_date')||{}).value||todayISO();
@@ -599,7 +608,7 @@ function openWorkday(id){
     if(isNew){
       sheet.querySelectorAll('[data-team]').forEach(function(b){if(b.getAttribute('aria-pressed')==='true')ids.push(b.getAttribute('data-team'))});
     }else{ids=[(el('f_staff')||{}).value]}
-    return {date:date,site:site.trim(),note:note.trim(),action:action,kind:kind,overnight:overnight,ids:ids};
+    return {date:date,site:site.trim(),note:note.trim(),action:action,kind:kind,overnight:overnight,ids:ids,team:team};
   };
 }
 function openExpense(id){
@@ -1071,9 +1080,9 @@ document.addEventListener('click',function(ev){
       var edited=false;
       if(id){
         var w=S.workdays.filter(function(x){return x.id===id})[0];
-        if(w){w.date=d.date;w.site=d.site;w.action=d.action;w.kind=d.kind;w.overnight=d.overnight;w.note=d.note;w.staffId=d.ids[0]||w.staffId;edited=true}
+        if(w){w.date=d.date;w.site=d.site;w.action=d.action;w.kind=d.kind;w.overnight=d.overnight;w.note=d.note;w.team=d.team;w.staffId=d.ids[0]||w.staffId;edited=true}
       }else{
-        d.ids.forEach(function(sid){S.workdays.push({id:uid('w'),date:d.date,staffId:sid,site:d.site,action:d.action,kind:d.kind,overnight:d.overnight,note:d.note,createdAt:Date.now()})});
+        d.ids.forEach(function(sid){S.workdays.push({id:uid('w'),date:d.date,staffId:sid,site:d.site,action:d.action,kind:d.kind,overnight:d.overnight,note:d.note,team:d.team,createdAt:Date.now()})});
       }
       save();U.month=monthOf(d.date);U.tab=U.tab==='home'?'days':U.tab;closeSheet();render();toast(edited?'تم التعديل':'تم تسجيل '+d.ids.length+' يوم');
       break;
