@@ -58,7 +58,8 @@ header.top{
 .xs{font-size:11.5px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 2px 8px}
 .hd h2{font-size:16px;margin:0;font-weight:800;letter-spacing:-.2px}
-.hd .lnk{font-size:12.5px;color:var(--blue);font-weight:700;cursor:pointer;background:none;border:0;font-family:inherit}
+.hd .lnk{font-size:12.5px;color:var(--blue);font-weight:700;cursor:pointer;background:none;border:0;font-family:inherit;padding:0}
+.lnk{background:none;border:0;padding:0;font-family:inherit;font-size:12.5px;color:var(--blue);font-weight:700;cursor:pointer}
 .money{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
@@ -246,7 +247,7 @@ function defaultState(){
   function st(id,name,role,salary,extra,inPayroll){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true}}
   return {
     version:1, createdAt:Date.now(), updatedAt:Date.now(),
-    settings:{dayAllowance:120,overnightAllowance:null,rentalRate:null,company:'Connect Contracting'},
+    settings:{dayAllowance:120,overnightDayAllowance:200,rentalRate:null,company:'Connect Contracting'},
     staff:[
       st('s_allam','علام','قائد فريق',9000),
       st('s_hamada','حمادة','قائد فريق',9000),
@@ -296,10 +297,12 @@ function payrollRows(m){
       if(COUNTED[w.kind])days++;
       if(w.overnight&&COUNTED[w.kind])nights++;
     });
-    var dayAll=days*(+S.settings.dayAllowance||0);
-    var nightAll=nights*(+S.settings.overnightAllowance||0);
-    var total=(+p.salary||0)+(+p.extra||0)+dayAll+nightAll;
-    rows.push({p:p,days:days,nights:nights,dayAll:dayAll,nightAll:nightAll,total:total});
+    var dayRate=+S.settings.dayAllowance||0;
+    var nightRate=+S.settings.overnightDayAllowance||0;
+    var dayAll=days*dayRate;
+    var nightUp=Math.max(0,nightRate-dayRate)*nights;
+    var total=(+p.salary||0)+(+p.extra||0)+dayAll+nightUp;
+    rows.push({p:p,days:days,nights:nights,dayAll:dayAll,nightUp:nightUp,nightRate:nightRate,total:total});
   });
   return rows;
 }
@@ -416,9 +419,7 @@ function viewDays(){
 function viewPay(){
   var m=U.month,rows=payrollRows(m),t=monthTotals(m),h='';
   h+=monthBar(m);
-  if(S.settings.overnightAllowance==null){
-    h+='<div class="notice" style="margin-top:10px"><span>⚠️</span><div><b>بدل المبيت لسه مش متحدد.</b> الليالي بتتسجل في الأيام، لكن مش بتتحسب في الكشف لحد ما تحدد سعر الليلة.<br><button class="btn" style="margin-top:8px;padding:8px 12px;font-size:12.5px" data-act="settings">حدد بدل المبيت</button></div></div>';
-  }
+  h+='<div class="notice info" style="margin-top:10px"><span>ℹ️</span><div>بدل اليوم العادي <b>'+money(S.settings.dayAllowance)+'ج</b>، واليوم اللي فيه مبيت <b>'+money(S.settings.overnightDayAllowance)+'ج</b> (بدل الـ'+money(S.settings.dayAllowance)+'، مش زيادة عليها). <button class="lnk" data-act="settings" style="font-size:12.5px">تعديل</button></div></div>';
   h+='<div class="card pad" style="margin-top:12px;background:linear-gradient(135deg,#0d1c2e,#1d3a5c 60%,#2f4a6b);border-color:#0d1c2e;color:#fff">'+
      '<div class="row"><div class="grow"><div style="font-size:11.5px;color:#a9c4e0;font-weight:700">إجمالي كشف '+monthLabel(m)+'</div>'+
      '<div class="money" style="font-size:27px;font-weight:800;letter-spacing:-.5px">'+money(t.payroll)+' <span style="font-size:14px;opacity:.75">ج.م</span></div></div>'+
@@ -437,7 +438,7 @@ function viewPay(){
         '<div><div class="k">مرتب</div><div class="v">'+money(r.p.salary)+'</div></div>'+
         '<div><div class="k">أيام</div><div class="v">'+r.days+'</div></div>'+
         '<div><div class="k">بدل أيام</div><div class="v">'+money(r.dayAll)+'</div></div>'+
-        '<div><div class="k">مبيت</div><div class="v">'+r.nights+(r.nightAll?' · '+money(r.nightAll):'')+'</div></div>'+
+        '<div><div class="k">مبيت</div><div class="v">'+r.nights+(r.nightUp?' · +'+money(r.nightUp):'')+'</div></div>'+
       '</div></div>';
   });
   var rental=S.staff.filter(function(p){return !p.inPayroll});
@@ -542,7 +543,7 @@ function openWorkday(id){
   body+='<label class="f"><span>الأكشن</span></label><div class="chips" id="actionChips">'+ACTIONS.map(function(a){return '<button class="chip" data-action="'+esc(a)+'" aria-pressed="'+(action===a)+'">'+esc(a)+'</button>'}).join('')+'</div>';
   body+='<label class="f" style="margin-top:12px"><span>نوع اليوم</span></label><div class="chips" id="kindChips">'+Object.keys(KIND).map(function(k){return '<button class="chip" data-kind="'+k+'" aria-pressed="'+(kind===k)+'">'+KIND[k].t+'</button>'}).join('')+'</div>';
   body+='<div class="xs muted" style="margin:-4px 2px 10px">العمل والمعايرة بيتحسبوا في المرتبات. الكورسات والطبي والتحليل بيتسجلوا بس مش بيتحسبوا.</div>';
-  body+='<label class="f"><span>مبيت؟</span></label><div class="chips"><button class="chip gold" id="nightChip" aria-pressed="'+(overnight?'true':'false')+'"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></svg> مبيت الليلة دي</span></button></div>';
+  body+='<label class="f"><span>مبيت؟</span></label><div class="chips"><button class="chip gold" id="nightChip" aria-pressed="'+(overnight?'true':'false')+'"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></svg> مبيت الليلة دي (بدل اليوم ٢٠٠ج)</span></button></div>';
   body+='<label class="f" style="margin-top:12px"><span>ملاحظة (اختياري)</span><input id="f_note" value="'+(w?esc(w.note||''):'')+'" placeholder="أي تفاصيل"></label>';
   var footer='<button class="btn primary wide" data-act="save-day" data-id="'+(id||'')+'">حفظ</button>'+(id?'<button class="btn" data-act="del-day" data-id="'+id+'">حذف</button>':'');
   openSheet(isNew?'تسجيل يوم عمل':'تعديل يوم عمل',body,footer);
@@ -596,8 +597,9 @@ function openMaint(id){
 function openSettings(){
   var body='';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
-  body+='<div class="two"><label class="f"><span>بدل اليوم (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
-        '<label class="f"><span>بدل المبيت / ليلة</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightAllowance==null?'':S.settings.overnightAllowance)+'" placeholder="مش متحدد"></label></div>';
+  body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
+        '<label class="f"><span>بدل اليوم اللي فيه مبيت</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightDayAllowance==null?'':S.settings.overnightDayAllowance)+'" placeholder="200"></label></div>';
+  body+='<div class="xs muted" style="margin:-6px 2px 12px">قاعدة آيمن: اليوم العادي ١٢٠ج، واليوم اللي فيه مبيت ٢٠٠ج بدل الـ١٢٠ (مش ١٢٠ + ٨٠).</div>';
   body+='<label class="f"><span>سعر يوم رجب (إيجار باليوم)</span><input type="number" inputmode="decimal" id="f_rent" value="'+(S.settings.rentalRate==null?'':S.settings.rentalRate)+'" placeholder="مش متحدد"></label>';
   body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استيراد نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button></div>';
   body+='<div class="xs muted" style="margin-top:14px">البيانات محفوظة على الجهاز ده (المتصفح). خد نسخة احتياطية كل فترة، أو استوردها على جهاز تاني.</div>';
@@ -635,16 +637,17 @@ function openPerson(id){
   var days=S.workdays.filter(function(w){return w.staffId===id&&monthOf(w.date)===m&&COUNTED[w.kind]});
   days.sort(function(a,b){return a.date<b.date?1:-1});
   var nights=days.filter(function(w){return w.overnight}).length;
-  var dayAll=days.length*(+S.settings.dayAllowance||0);
-  var nightAll=nights*(+S.settings.overnightAllowance||0);
-  var total=(+p.salary||0)+(+p.extra||0)+dayAll+nightAll;
+  var dayRate=+S.settings.dayAllowance||0;
+  var nightUp=Math.max(0,(+S.settings.overnightDayAllowance||0)-dayRate)*nights;
+  var dayAll=days.length*dayRate;
+  var total=(+p.salary||0)+(+p.extra||0)+dayAll+nightUp;
   var body='';
   body+='<div class="card pad" style="background:linear-gradient(135deg,#0d1c2e,#2f4a6b);color:#fff;border:0"><div class="xs" style="color:#a9c4e0;font-weight:700">'+esc(p.name)+' · '+monthLabel(m)+'</div><div class="money" style="font-size:25px;font-weight:800">'+money(total)+' <span style="font-size:13px;opacity:.8">ج.م</span></div></div>';
   body+='<div class="pgrid" style="grid-template-columns:1fr 1fr;margin-top:12px">'+
     '<div><div class="k">مرتب ثابت</div><div class="v">'+money(p.salary)+'</div></div>'+
     '<div><div class="k">بند ثابت</div><div class="v">'+money(p.extra)+'</div></div>'+
     '<div><div class="k">أيام ('+days.length+') × '+money(S.settings.dayAllowance)+'</div><div class="v">'+money(dayAll)+'</div></div>'+
-    '<div><div class="k">ليالي مبيت ('+nights+')</div><div class="v">'+(S.settings.overnightAllowance==null?'مش متحدد':money(nightAll))+'</div></div></div>';
+    '<div><div class="k">ليالي مبيت ('+nights+') × فرق '+money(Math.max(0,(+S.settings.overnightDayAllowance||0)-dayRate))+'</div><div class="v">'+money(nightUp)+'</div></div></div>';
   body+='<div class="hd"><h2>أيام الشهر</h2><span class="xs muted">'+days.length+'</span></div>';
   if(!days.length)body+='<div class="empty sm">مفيش أيام مسجلة.</div>';
   else{body+='<div class="card">';days.forEach(function(w){
@@ -660,8 +663,8 @@ function download(blob,name){
 }
 function payrollCSV(m){
   var rows=payrollRows(m);
-  var lines=[['الاسم','المرتب','أيام العمل','بدل أيام','ليالي مبيت','بدل مبيت','بند ثابت','الإجمالي']];
-  rows.forEach(function(r){lines.push([r.p.name,r.p.salary,r.days,r.dayAll,r.nights,r.nightAll,r.p.extra||0,r.total])});
+  var lines=[['الاسم','المرتب','أيام العمل','بدل أيام','ليالي مبيت','فرق المبيت','بند ثابت','الإجمالي']];
+  rows.forEach(function(r){lines.push([r.p.name,r.p.salary,r.days,r.dayAll,r.nights,r.nightUp,r.p.extra||0,r.total])});
   var tot=0;rows.forEach(function(r){tot+=r.total});
   lines.push(['الإجمالي','','','','','','',tot]);
   var csv='\ufeff'+lines.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
@@ -680,8 +683,8 @@ function payrollCanvas(m){
   x.fillStyle='#ffffff';x.font='800 40px Cairo, sans-serif';
   x.fillText('كشف مرتبات — '+monthLabel(m),W-pad,52);
   x.fillStyle='#9db8d6';x.font='600 24px Cairo, sans-serif';
-  x.fillText('Connect Contracting · بدل اليوم '+money(S.settings.dayAllowance)+' ج.م',W-pad,94);
-  var cols=[['الاسم',250],['المرتب',130],['أيام',80],['بدل أيام',130],['ليالي',80],['بدل مبيت',130],['بند ثابت',120],['الإجمالي',160]];
+  x.fillText('Connect Contracting · بدل اليوم '+money(S.settings.dayAllowance)+' ج.م · يوم المبيت '+money(S.settings.overnightDayAllowance)+' ج.م',W-pad,94);
+  var cols=[['الاسم',250],['المرتب',130],['أيام',80],['بدل أيام',130],['ليالي',80],['فرق مبيت',130],['بند ثابت',120],['الإجمالي',160]];
   var ty=headH+rowH;
   x.fillStyle='#efe9e2';x.fillRect(pad-10,headH,W-2*pad+20,rowH);
   x.fillStyle='#6f6a66';x.font='700 21px Cairo, sans-serif';
@@ -690,7 +693,7 @@ function payrollCanvas(m){
   rows.forEach(function(r,i){
     ty+=rowH;
     if(i%2===0){x.fillStyle='#fffdfb';x.fillRect(pad-10,ty-rowH,W-2*pad+20,rowH)}
-    var vals=[r.p.name,money(r.p.salary),String(r.days),money(r.dayAll),String(r.nights),S.settings.overnightAllowance==null?'—':money(r.nightAll),money(r.p.extra||0),money(r.total)];
+    var vals=[r.p.name,money(r.p.salary),String(r.days),money(r.dayAll),String(r.nights),money(r.nightUp),money(r.p.extra||0),money(r.total)];
     cx=W-pad;
     vals.forEach(function(v,j){
       var w=cols[j][1];
@@ -836,7 +839,7 @@ document.addEventListener('click',function(ev){
       var nightV=(el('f_night')||{}).value;
       var rentV=(el('f_rent')||{}).value;
       if(!isNaN(dayV))S.settings.dayAllowance=dayV;
-      S.settings.overnightAllowance=nightV===''?null:Number(nightV);
+      S.settings.overnightDayAllowance=nightV===''?null:Number(nightV);
       S.settings.rentalRate=rentV===''?null:Number(rentV);
       save();closeSheet();render();toast('تم حفظ الإعدادات');
       break;
