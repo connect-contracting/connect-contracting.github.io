@@ -226,7 +226,7 @@ var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
 var COUNTED={work:1,calibration:1};
 var CATS=['تأمينات','ضرايب','خطوط مكالمات','إيجار','إيجار عربيات نقل','بنزين','مشتريات','أخرى'];
-var ACTIONS=['تركيب','معايرة','صيانة','تغيير','فحص','تركيب + معايرة','تسليم مواد','رفع تقرير'];
+var ACTIONS=['Rollout HU','Rollout ER','Link swap','Link Re route','Indoor Upgrade','Dismantle','معايرة','صيانة'];
 var MTYPES=['زيت وفلاتر','إطارات','فرامل','كهرباء','سمكرة','ميكانيكا','غسيل','رخصة','قطع غيار','أخرى'];
 
 function uid(p){return (p||'x')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -319,7 +319,7 @@ var U={tab:'home',month:thisMonth(),expCat:'all',carFilter:'all',payOpen:null,st
 
 /* ------------------------------------------------------------------ render */
 function render(){
-  var tabs=[['home','الرئيسية','M3 11.5 12 4l9 7.5M5 10v9h14v-9'],['days','الأيام','M8 3v3M16 3v3M4 8h16M4 6h16v14H4z'],['pay','المرتبات','M2 7h20v10H2zM6 12h.01M18 12h.01M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8'],['cars','العربيات','M5 17h14M6.5 17l1.6-5.2A2 2 0 0 1 10 10.5h4a2 2 0 0 1 1.9 1.3L17.5 17M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M16 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3'],['exp','المصاريف','M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6']];
+  var tabs=[['home','الرئيسية','M3 11.5 12 4l9 7.5M5 10v9h14v-9'],['days','البلانة','M8 3v3M16 3v3M4 8h16M4 6h16v14H4z'],['pay','المرتبات','M2 7h20v10H2zM6 12h.01M18 12h.01M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8'],['cars','العربيات','M5 17h14M6.5 17l1.6-5.2A2 2 0 0 1 10 10.5h4a2 2 0 0 1 1.9 1.3L17.5 17M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M16 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3'],['exp','المصاريف','M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6']];
   el('tabs').innerHTML=tabs.map(function(t){
     return '<button data-tab="'+t[0]+'" class="'+(U.tab===t[0]?'on':'')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="'+t[2]+'"/></svg>'+t[1]+'</button>';
   }).join('');
@@ -355,7 +355,7 @@ function viewHome(){
     h+='<div class="notice" style="margin-top:12px"><span>ℹ️</span><div>التطبيق محسوب يبدأ من <b>يناير ٢٠٢٧</b>. الشهور اللي قبل كده فاضية، وأي بيانات تدخلها بتتحفظ زي ما هي.</div></div>';
   }
   h+='<div class="btnrow" style="margin-top:14px">'+
-     '<button class="btn primary" data-act="add-day" style="flex:1">+ يوم عمل</button>'+
+     '<button class="btn primary" data-act="add-day" style="flex:1">+ بلانة</button>'+
      '<button class="btn" data-act="add-exp" style="flex:1">+ مصروف</button>'+
      '<button class="btn" data-act="add-mnt" style="flex:1">+ صيانة</button></div>';
   var rec=[];
@@ -394,7 +394,7 @@ function viewDays(){
   var counted=list.filter(function(w){return COUNTED[w.kind]}).length;
   h+=monthBar(m);
   h+='<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><div class="k">أيام محسوبة</div><div class="v money">'+counted+'</div><div class="s">في المرتبات</div></div><div class="stat"><div class="k">سجلات اليوم</div><div class="v money">'+list.length+'</div><div class="s">'+dates.length+' يوم</div></div></div>';
-  h+='<div class="btnrow" style="margin-top:12px"><button class="btn primary wide" data-act="add-day">+ سجّل يوم عمل</button></div>';
+  h+='<div class="btnrow" style="margin-top:12px"><button class="btn primary wide" data-act="add-day">+ سجّل بلانة اليوم</button></div>';
   if(!list.length){
     h+='<div style="margin-top:12px">'+emptyBox('مفيش أيام مسجلة في '+monthLabel(m),'اختار الفريق والموقع، والسجل بيتحسب في المرتبات لوحده.')+'</div>';
     return h;
@@ -539,14 +539,15 @@ function openWorkday(id){
   }else{
     body+='<label class="f"><span>الاسم</span><select id="f_staff">'+S.staff.map(function(p){return '<option value="'+p.id+'"'+(p.id===w.staffId?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select></label>';
   }
-  body+='<label class="f"><span>الموقع / اللينك</span><input id="f_site" list="sites" value="'+(w?esc(w.site):'')+'" placeholder="مثال: D2808-5627"><datalist id="sites">'+sites.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist></label>';
+  body+='<label class="f"><span>رقم السايت / اللينك</span><input id="f_site" list="sites" value="'+(w?esc(w.site):'')+'" placeholder="مثال: D0364 أو D2808-5627"><datalist id="sites">'+sites.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist></label>';
   body+='<label class="f"><span>الأكشن</span></label><div class="chips" id="actionChips">'+ACTIONS.map(function(a){return '<button class="chip" data-action="'+esc(a)+'" aria-pressed="'+(action===a)+'">'+esc(a)+'</button>'}).join('')+'</div>';
-  body+='<label class="f" style="margin-top:12px"><span>نوع اليوم</span></label><div class="chips" id="kindChips">'+Object.keys(KIND).map(function(k){return '<button class="chip" data-kind="'+k+'" aria-pressed="'+(kind===k)+'">'+KIND[k].t+'</button>'}).join('')+'</div>';
+  body+='<label class="f" style="margin-top:10px"><span>أو اكتب أكشن تاني</span><input id="f_action_other" value="'+(w&&ACTIONS.indexOf(w.action)<0?esc(w.action||''):'')+'" placeholder="لو الأكشن مش في القايمة"></label>';
+  body+='<label class="f"><span>نوع اليوم</span></label><div class="chips" id="kindChips">'+Object.keys(KIND).map(function(k){return '<button class="chip" data-kind="'+k+'" aria-pressed="'+(kind===k)+'">'+KIND[k].t+'</button>'}).join('')+'</div>';
   body+='<div class="xs muted" style="margin:-4px 2px 10px">العمل والمعايرة بيتحسبوا في المرتبات. الكورسات والطبي والتحليل بيتسجلوا بس مش بيتحسبوا.</div>';
   body+='<label class="f"><span>مبيت؟</span></label><div class="chips"><button class="chip gold" id="nightChip" aria-pressed="'+(overnight?'true':'false')+'"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></svg> مبيت الليلة دي (بدل اليوم ٢٠٠ج)</span></button></div>';
   body+='<label class="f" style="margin-top:12px"><span>ملاحظة (اختياري)</span><input id="f_note" value="'+(w?esc(w.note||''):'')+'" placeholder="أي تفاصيل"></label>';
   var footer='<button class="btn primary wide" data-act="save-day" data-id="'+(id||'')+'">حفظ</button>'+(id?'<button class="btn" data-act="del-day" data-id="'+id+'">حذف</button>':'');
-  openSheet(isNew?'تسجيل يوم عمل':'تعديل يوم عمل',body,footer);
+  openSheet(isNew?'تسجيل البلانة اليومية':'تعديل البلانة',body,footer);
   var sheet=el('sheet');
   sheet.querySelectorAll('[data-team]').forEach(function(b){
     b.onclick=function(){var on=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',on?'false':'true')};
@@ -558,6 +559,8 @@ function openWorkday(id){
     var date=(el('f_date')||{}).value||todayISO();
     var site=(el('f_site')||{}).value||'';
     var note=(el('f_note')||{}).value||'';
+    var other=((el('f_action_other')||{}).value||'').trim();
+    if(other)action=other;
     var ids=[];
     if(isNew){
       sheet.querySelectorAll('[data-team]').forEach(function(b){if(b.getAttribute('aria-pressed')==='true')ids.push(b.getAttribute('data-team'))});
@@ -995,7 +998,7 @@ el('scrim').addEventListener('click',closeSheet);
 el('btnSettings').addEventListener('click',openSettings);
 el('fab').addEventListener('click',function(){
   var body='<div class="btnrow" style="flex-direction:column">'+
-    '<button class="btn primary wide" data-act="add-day">📅 يوم عمل</button>'+
+    '<button class="btn primary wide" data-act="add-day">📅 بلانة اليوم</button>'+
     '<button class="btn wide" data-act="add-exp">🧾 مصروف</button>'+
     '<button class="btn wide" data-act="add-mnt">🚗 صيانة عربية</button></div>';
   openSheet('إضافة سريعة',body,'');
