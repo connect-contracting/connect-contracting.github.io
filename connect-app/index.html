@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 10:38';
+var BUILD='2026-12-24 · 10:42';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -535,7 +535,7 @@ function viewPay(){
   if(!rows.length){h+='<div class="empty"><b>مفيش فريق متسجل</b>ضيف الأسماء من «إدارة الفريق».</div>';}
   rows.forEach(function(r){
     h+='<div class="pcard" data-act="pay-person" data-id="'+r.p.id+'">'+
-      '<div class="row"><div class="grow"><div class="nm">'+esc(r.p.name)+'</div><div class="xs muted">'+esc(r.p.role||'')(r.p.extra?' · شامل '+money(r.p.extra)+' ثابت':'')+(r.bonus?' · <b style="color:#a8650f">بونص '+money(r.bonus)+'</b>':'')+'</div></div>'+
+      '<div class="row"><div class="grow"><div class="nm">'+esc(r.p.name)+'</div><div class="xs muted">'+esc(r.p.role||'')+(r.p.extra?' · شامل '+money(r.p.extra)+' ثابت':'')+(r.bonus?' · <b style="color:#a8650f">بونص '+money(r.bonus)+'</b>':'')+'</div></div>'+
       '<div class="tot money">'+money(r.total)+'</div></div>'+
       '<div class="pgrid">'+
         '<div><div class="k">مرتب</div><div class="v">'+money(r.p.salary)+'</div></div>'+
