@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 14:06';
+var BUILD='2026-12-24 · 14:10';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -393,7 +393,7 @@ function payrollRows(m){
   return rows;
 }
 function monthTotals(m){
-  var pr=0;payrollRows(m).forEach(function(r){pr+=r.total});
+  var pr=0,bon=0;payrollRows(m).forEach(function(r){pr+=r.total;bon+=r.bonus||0});
   var mt=0;S.maintenance.forEach(function(x){if(monthOf(x.date)===m)mt+=+x.cost||0});
   var ex=0;S.expenses.forEach(function(x){if(monthOf(x.date)===m)ex+=+x.amount||0});
   var dayRate=+S.settings.dayAllowance||0;
@@ -406,7 +406,7 @@ function monthTotals(m){
   });
   var dep=0;S.deposits.forEach(function(x){if(monthOf(x.date)===m)dep+=+x.amount||0});
   var total=ex+mt+allow;
-  return {payroll:pr,salaries:pr-allow,maintenance:mt,expenses:ex,allowances:allow,days:days,total:total,deposits:dep,net:dep-total};
+  return {payroll:pr,salaries:pr-allow-bon,bonuses:bon,maintenance:mt,expenses:ex,allowances:allow,days:days,total:total,deposits:dep,net:dep-total};
 }
 
 /* ------------------------------------------------------------------- ui state */
