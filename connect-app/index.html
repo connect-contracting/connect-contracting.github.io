@@ -247,7 +247,7 @@ function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('on');cl
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true}}
   return {
-    version:1, createdAt:Date.now(), updatedAt:Date.now(),
+    version:2, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,rentalRate:null,company:'Connect Contracting'},
     staff:[
       st('s_allam','علام','قائد فريق',9000),
@@ -255,12 +255,9 @@ function defaultState(){
       st('s_essam','عصام','سواق',4000,6000),
       st('s_abdelghani','عبدالغني','سواق',12000),
       st('s_taha','طه','فني',6000),
-      st('s_helaly','هلالي','فني',0),
       st('s_abdelaleem','عبدالعليم','فني',8000),
-      st('s_nader','نادر','فني',0),
       st('s_karim','كريم','فني',6000),
       st('s_zeyad','زياد','ريجر',8000),
-      st('s_gazzar','الجزار','فني',0),
       st('s_abdeldayem','عبدالدايم','فني',4500),
       st('s_ragab','رجب','إيجار باليوم',0,0,false)
     ],
@@ -277,6 +274,14 @@ var S=(function(){
     s.settings=Object.assign({},d.settings,s.settings||{});
     s.staff=s.staff||d.staff;s.cars=s.cars||d.cars;
     s.workdays=s.workdays||[];s.maintenance=s.maintenance||[];s.expenses=s.expenses||[];s.deposits=s.deposits||[];s.accounts=s.accounts||[{id:'qnb',name:'QNB',balance:0,updatedAt:null},{id:'cib',name:'CIB',balance:0,updatedAt:null}];s.trash=s.trash||[];
+    if((s.version||1)<2){
+      var kill=['s_helaly','s_nader','s_gazzar'];
+      s.staff=s.staff.filter(function(p){
+        if(kill.indexOf(p.id)<0)return true;
+        return s.workdays.some(function(w){return w.staffId===p.id});
+      });
+      s.version=2;
+    }
     return s;
   }catch(e){return defaultState()}
 })();
