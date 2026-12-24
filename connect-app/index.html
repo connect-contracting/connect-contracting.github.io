@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 09:37';
+var BUILD='2026-12-24 · 10:16';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -250,7 +250,7 @@ var PHOTOS={"s_abdeldayem": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true}}
   var D={
-    version:5, createdAt:Date.now(), updatedAt:Date.now(),
+    version:6, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
       st('s_karim','كريم','فني',6000),
@@ -261,7 +261,7 @@ function defaultState(){
       st('s_taha','طه','فني',6000),
       st('s_abdeldayem','عبدالدايم','فني',4500),
       st('s_abdelghani','عبدالغني','سواق',12000),
-      st('s_essam','عصام','سواق',4000,6000)
+      st('s_essam','عصام','سواق',16000)
     ],
     cars:[
       {id:'c_9341',plate:'ب ص م 9341',driver:'عصام',name:'عربية عصام'},
@@ -313,6 +313,10 @@ var S=(function(){
       }).map(function(x){return x.p});
       s.version=5;
     }
+    if((s.version||1)<6){
+      s.staff.forEach(function(p){if(p.id==='s_essam'){p.salary=16000;p.extra=0}});
+      s.version=6;
+    }
     return s;
   }catch(e){return defaultState()}
 })();
@@ -355,10 +359,17 @@ function monthTotals(m){
   var pr=0;payrollRows(m).forEach(function(r){pr+=r.total});
   var mt=0;S.maintenance.forEach(function(x){if(monthOf(x.date)===m)mt+=+x.cost||0});
   var ex=0;S.expenses.forEach(function(x){if(monthOf(x.date)===m)ex+=+x.amount||0});
-  var days=0;S.workdays.forEach(function(w){if(monthOf(w.date)===m&&COUNTED[w.kind])days++});
+  var dayRate=+S.settings.dayAllowance||0;
+  var nightRate=+S.settings.overnightDayAllowance||0;
+  var days=0,allow=0;
+  S.workdays.forEach(function(w){
+    if(monthOf(w.date)!==m||!COUNTED[w.kind])return;
+    days++;
+    allow+=dayRate+(w.overnight?Math.max(0,nightRate-dayRate):0);
+  });
   var dep=0;S.deposits.forEach(function(x){if(monthOf(x.date)===m)dep+=+x.amount||0});
-  var total=pr+mt+ex;
-  return {payroll:pr,maintenance:mt,expenses:ex,days:days,total:total,deposits:dep,net:dep-total};
+  var total=ex+mt+allow;
+  return {payroll:pr,salaries:pr-allow,maintenance:mt,expenses:ex,allowances:allow,days:days,total:total,deposits:dep,net:dep-total};
 }
 
 /* ------------------------------------------------------------------- ui state */
@@ -395,9 +406,9 @@ function viewHome(){
   h+='<div class="stats">';
   h+='<div class="stat hero"><div class="k">'+(t.net>=0?'الصافي بعد المصروف':'الفرق (مصروف أكتر من وارد)')+'</div><div class="v money">'+money(Math.abs(t.net))+' <span style="font-size:14px;font-weight:700;opacity:.75">ج.م</span></div><div class="s">الوارد '+money(t.deposits)+' − المصروف '+money(t.total)+'</div></div>';
   h+='<div class="stat"><div class="k">الإيداعات</div><div class="v money" style="color:var(--green)">'+money(t.deposits)+'</div><div class="s">ج.م</div></div>';
-  h+='<div class="stat"><div class="k">المصروف</div><div class="v money">'+money(t.total)+'</div><div class="s">مرتبات + عربيات + مصاريف</div></div>';
-  h+='<div class="stat"><div class="k">المرتبات</div><div class="v money">'+money(t.payroll)+'</div><div class="s">ج.م</div></div>';
-  h+='<div class="stat"><div class="k">أيام العمل</div><div class="v money">'+t.days+'</div><div class="s">يوم مسجل</div></div>';
+  h+='<div class="stat"><div class="k">المصروف الفعلي</div><div class="v money">'+money(t.total)+'</div><div class="s">مصاريف + عربيات + بدلات</div></div>';
+  h+='<div class="stat"><div class="k">التزام المرتبات الشهري</div><div class="v money" style="color:var(--muted)">'+money(t.payroll)+'</div><div class="s">مش ضمن المصروف</div></div>';
+  h+='<div class="stat"><div class="k">البدلات المستحقة</div><div class="v money">'+money(t.allowances)+'</div><div class="s">'+t.days+' يوم محسوب</div></div>';
   h+='</div>';
   if(m<'2027-01'){
     h+='<div class="notice" style="margin-top:12px"><span>ℹ️</span><div>التطبيق محسوب يبدأ من <b>يناير ٢٠٢٧</b>. الشهور اللي قبل كده فاضية، وأي بيانات تدخلها بتتحفظ زي ما هي.</div></div>';
@@ -1039,7 +1050,7 @@ function viewDeposits(){
      '<div class="row"><div class="grow"><div style="font-size:11.5px;color:#b6dcc9;font-weight:700">وارد '+monthLabel(m)+'</div>'+
      '<div class="money" style="font-size:27px;font-weight:800;letter-spacing:-.5px">'+money(t.deposits)+' <span style="font-size:14px;opacity:.8">ج.م</span></div></div>'+
      '<div class="center"><div style="font-size:11.5px;color:#b6dcc9;font-weight:700">الصافي</div><div class="money" style="font-size:18px;font-weight:800">'+(t.net>=0?'+':'−')+money(Math.abs(t.net))+'</div></div></div>'+
-     '<div class="xs" style="color:#b6dcc9;margin-top:6px">المصروف الشهر ده: '+money(t.total)+' ج.م (مرتبات '+money(t.payroll)+' · عربيات '+money(t.maintenance)+' · مصاريف '+money(t.expenses)+')</div></div>';
+     '<div class="xs" style="color:#b6dcc9;margin-top:6px">المصروف الفعلي الشهر ده: '+money(t.total)+' ج.م (مصاريف '+money(t.expenses)+' · عربيات '+money(t.maintenance)+' · بدلات '+money(t.allowances)+') · التزام المرتبات الشهري '+money(t.payroll)+' ج.م (مش ضمن المصروف)</div></div>';
   h+='<div class="hd"><h2>الأرصدة البنكية</h2><span class="xs muted">آخر تحديث منك</span></div>';
   h+='<div class="stats" style="grid-template-columns:1fr 1fr">';
   S.accounts.forEach(function(a){
