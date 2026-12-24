@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 10:28';
+var BUILD='2026-12-24 · 10:30';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -250,7 +250,7 @@ var PHOTOS={"s_abdeldayem": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll,noPlan){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true,noPlan:!!noPlan}}
   var D={
-    version:7, createdAt:Date.now(), updatedAt:Date.now(),
+    version:8, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
       st('s_ayman','أيمن','صاحب الشركة',10000,0,true,true),
@@ -258,8 +258,8 @@ function defaultState(){
       st('s_karim','كريم','فني',6000),
       st('s_abdelaleem','عبدالعليم','فني',8000),
       st('s_zeyad','زياد','ريجر',8000),
-      st('s_hamada','حمادة','قائد فريق',9000),
-      st('s_allam','علام','قائد فريق',9000),
+      st('s_hamada','حمادة','تيم ليدر',9000),
+      st('s_allam','علام','تيم ليدر',9000),
       st('s_taha','طه','فني',6000),
       st('s_abdeldayem','عبدالدايم','فني',4500),
       st('s_abdelghani','عبدالغني','سواق',12000),
@@ -331,6 +331,10 @@ var S=(function(){
         else s.staff.unshift(o);
       });
       s.version=7;
+    }
+    if((s.version||1)<8){
+      s.staff.forEach(function(p){if(p.role==='قائد فريق')p.role='تيم ليدر'});
+      s.version=8;
     }
     return s;
   }catch(e){return defaultState()}
@@ -753,7 +757,7 @@ function openStaffEdit(id){
         (p&&p.photo?'<button class="btn" data-act="clear-photo" style="padding:9px 10px;font-size:12px">حذف</button>':'')+
         '</div><input type="file" id="f_photo" accept="image/*" style="display:none">';
   body+='<label class="f"><span>الاسم</span><input id="f_name" value="'+(p?esc(p.name):'')+'"></label>';
-  body+='<label class="f"><span>الدور</span><input id="f_role" value="'+(p?esc(p.role||''):'')+'" placeholder="فني / قائد فريق / سواق"></label>';
+  body+='<label class="f"><span>الدور</span><input id="f_role" value="'+(p?esc(p.role||''):'')+'" placeholder="فني / تيم ليدر / سواق"></label>';
   body+='<div class="two"><label class="f"><span>المرتب الشهري</span><input type="number" inputmode="decimal" id="f_sal" value="'+(p?p.salary:0)+'"></label><label class="f"><span>بند ثابت</span><input type="number" inputmode="decimal" id="f_extra" value="'+(p?p.extra||0:0)+'"></label></div>';
   body+='<label class="f"><span>النوع</span></label><div class="chips"><button class="chip" id="payChip" aria-pressed="'+(p&&p.inPayroll?'true':'false')+'">في كشف المرتبات</button><button class="chip" id="rentChip" aria-pressed="'+(p&&!p.inPayroll?'true':'false')+'">إيجار باليوم</button></div>';
   var footer='<button class="btn primary wide" data-act="save-staff" data-id="'+(id||'')+'">حفظ</button>'+(id?'<button class="btn" data-act="del-staff" data-id="'+id+'">حذف</button>':'');
