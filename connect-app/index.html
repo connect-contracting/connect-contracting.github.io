@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 09:33';
+var BUILD='2026-12-24 · 09:37';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -459,7 +459,7 @@ function viewDays(){
     items.forEach(function(w){
       var tm=w.team||1;
       if(tm!==lastTeam){
-        h+='<div style="padding:7px 14px;background:#f7f3ee;border-bottom:1px solid var(--line2);font-size:11.5px;font-weight:800;color:var(--ink2);display:flex;justify-content:space-between"><span>تيم '+tm+'</span><span style="font-weight:700;color:var(--muted)">'+esc(w.site||'—')+'</span></div>';
+        h+='<div style="padding:7px 12px;background:#f7f3ee;border-bottom:1px solid var(--line2);font-size:11.5px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:8px"><span>تيم '+tm+'</span><span style="flex:1;font-weight:700;color:var(--muted)">'+esc(w.site||'—')+'</span><button type="button" data-act="del-team" data-date="'+d+'" data-team="'+tm+'" style="flex:0 0 auto;font-size:11px;font-weight:800;color:#a3281f;background:#fff;border:1px solid #e6c9c4;border-radius:8px;padding:5px 9px;font-family:inherit">حذف التيم 🗑</button></div>';
         lastTeam=tm;
       }
       var p=staffById(w.staffId)||{name:'—',role:''};
@@ -1143,6 +1143,16 @@ document.addEventListener('click',function(ev){
       toTrash('workday',w2,p.name+' · '+(w2.site||''),(KIND[w2.kind]||KIND.work).t);
       S.workdays=S.workdays.filter(function(x){return x.id!==id});
       save();closeSheet();render();toast('اتنقل للسلة');
+      break;
+    }
+    case 'del-team': {
+      var dDate=b.getAttribute('data-date'), dTeam=Number(b.getAttribute('data-team'))||1;
+      var recs=S.workdays.filter(function(x){return x.date===dDate&&(x.team||1)===dTeam});
+      if(!recs.length)return;
+      if(!confirm('حذف بلانة تيم '+dTeam+' يوم '+dayLabel(dDate)+'؟\n'+recs.length+' سجل هيروحوا للسلة وتقدر ترجعهم.'))return;
+      recs.forEach(function(x){var pp=staffById(x.staffId)||{name:''};toTrash('workday',x,pp.name+' · '+(x.site||''),(KIND[x.kind]||KIND.work).t)});
+      S.workdays=S.workdays.filter(function(x){return !(x.date===dDate&&(x.team||1)===dTeam)});
+      save();render();toast('اتنقل '+recs.length+' سجل للسلة');
       break;
     }
     case 'add-exp': openExpense(); break;
