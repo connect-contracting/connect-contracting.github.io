@@ -221,6 +221,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
+var BUILD='2026-12-24 · 09:12';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -617,6 +618,7 @@ function openSettings(){
   body+='<div class="xs muted" style="margin:-6px 2px 12px">قاعدة آيمن: اليوم العادي ١٢٠ج، واليوم اللي فيه مبيت ٢٠٠ج بدل الـ١٢٠ (مش ١٢٠ + ٨٠).</div>';
   body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استيراد نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button><button class="btn" data-act="security">🔒 الأمان</button></div>';
   body+='<div class="xs muted" style="margin-top:14px">البيانات محفوظة على الجهاز ده (المتصفح). خد نسخة احتياطية كل فترة، أو استوردها على جهاز تاني.</div>';
+  body+='<div class="xs muted" style="margin-top:6px;opacity:.7">نسخة التطبيق: '+BUILD+'</div>';
   var footer='<button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button>';
   openSheet('الإعدادات',body,footer);
 }
@@ -901,13 +903,19 @@ function doRecovery(){
   });
 }
 function openPinChange(){
-  var bio=bioRec();
+  var bio=bioRec(),sup=bioSupported();
+  var bioBtn=bio?'<button class="btn wide" data-act="bio-off">🖐️ إلغاء الدخول بالبصمة</button>'
+    :(sup?'<button class="btn wide" data-act="bio-on">🖐️ تشغيل الدخول بالبصمة</button>'
+         :'<button class="btn wide" disabled style="opacity:.5">🖐️ الدخول بالبصمة مش متاح على المتصفح ده</button>');
+  var bioNote=bio?'البصمة مفعّلة على الجهاز ده. رمز الدخول بيفضل بديل.'
+    :(sup?'هيتطلب منك البصمة/بصمة الإصبع أو رسم نمط الجهاز عند الفتح، ورمز الدخول بيفضل بديل.'
+         :'المتصفح ده مش بيدعم البصمة. افتح التطبيق من كروم على أندرويد من رابط https، ولو لسه مش ظاهر حدّث الصفحة.');
   var body='<div class="sm muted" style="margin-bottom:12px">تقدر تقفل التطبيق دلوقتي، أو تغيّر الرمز، أو تشغّل الدخول بالبصمة.</div>'+
     '<button class="btn wide" data-act="lock-now" style="margin-bottom:8px">🔒 اقفل التطبيق</button>'+
     '<button class="btn wide" data-act="pin-change-go" style="margin-bottom:8px">🔑 تغيير رمز الدخول</button>'+
-    (bio?'<button class="btn wide" data-act="bio-off">🖐️ إلغاء الدخول بالبصمة</button>'
-        :'<button class="btn wide" data-act="bio-on">🖐️ تشغيل الدخول بالبصمة</button>')+
-    '<div class="xs muted" style="margin-top:12px">البصمة شغالة على أندرويد/كروم من صفحة https. رمز الدخول بيفضل بديل لو البصمة مش متاحة.</div>';
+    bioBtn+
+    '<div class="xs muted" style="margin-top:12px">'+bioNote+'</div>'+
+    '<div class="xs muted" style="margin-top:10px;opacity:.7">نسخة التطبيق: '+BUILD+'</div>';
   openSheet('الأمان',body,'');
 }
 function boot(){
