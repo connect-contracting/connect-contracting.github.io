@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-24 · 10:16';
+var BUILD='2026-12-24 · 10:17';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -407,7 +407,7 @@ function viewHome(){
   h+='<div class="stat hero"><div class="k">'+(t.net>=0?'الصافي بعد المصروف':'الفرق (مصروف أكتر من وارد)')+'</div><div class="v money">'+money(Math.abs(t.net))+' <span style="font-size:14px;font-weight:700;opacity:.75">ج.م</span></div><div class="s">الوارد '+money(t.deposits)+' − المصروف '+money(t.total)+'</div></div>';
   h+='<div class="stat"><div class="k">الإيداعات</div><div class="v money" style="color:var(--green)">'+money(t.deposits)+'</div><div class="s">ج.م</div></div>';
   h+='<div class="stat"><div class="k">المصروف الفعلي</div><div class="v money">'+money(t.total)+'</div><div class="s">مصاريف + عربيات + بدلات</div></div>';
-  h+='<div class="stat"><div class="k">التزام المرتبات الشهري</div><div class="v money" style="color:var(--muted)">'+money(t.payroll)+'</div><div class="s">مش ضمن المصروف</div></div>';
+  h+='<div class="stat"><div class="k">التزام المرتبات الشهري</div><div class="v money" style="color:var(--muted)">'+money(t.salaries)+'</div><div class="s">مرتبات أساسية · مش ضمن المصروف</div></div>';
   h+='<div class="stat"><div class="k">البدلات المستحقة</div><div class="v money">'+money(t.allowances)+'</div><div class="s">'+t.days+' يوم محسوب</div></div>';
   h+='</div>';
   if(m<'2027-01'){
@@ -1050,7 +1050,7 @@ function viewDeposits(){
      '<div class="row"><div class="grow"><div style="font-size:11.5px;color:#b6dcc9;font-weight:700">وارد '+monthLabel(m)+'</div>'+
      '<div class="money" style="font-size:27px;font-weight:800;letter-spacing:-.5px">'+money(t.deposits)+' <span style="font-size:14px;opacity:.8">ج.م</span></div></div>'+
      '<div class="center"><div style="font-size:11.5px;color:#b6dcc9;font-weight:700">الصافي</div><div class="money" style="font-size:18px;font-weight:800">'+(t.net>=0?'+':'−')+money(Math.abs(t.net))+'</div></div></div>'+
-     '<div class="xs" style="color:#b6dcc9;margin-top:6px">المصروف الفعلي الشهر ده: '+money(t.total)+' ج.م (مصاريف '+money(t.expenses)+' · عربيات '+money(t.maintenance)+' · بدلات '+money(t.allowances)+') · التزام المرتبات الشهري '+money(t.payroll)+' ج.م (مش ضمن المصروف)</div></div>';
+     '<div class="xs" style="color:#b6dcc9;margin-top:6px">المصروف الفعلي الشهر ده: '+money(t.total)+' ج.م (مصاريف '+money(t.expenses)+' · عربيات '+money(t.maintenance)+' · بدلات '+money(t.allowances)+') · التزام المرتبات الشهري '+money(t.salaries)+' ج.م (مش ضمن المصروف)</div></div>';
   h+='<div class="hd"><h2>الأرصدة البنكية</h2><span class="xs muted">آخر تحديث منك</span></div>';
   h+='<div class="stats" style="grid-template-columns:1fr 1fr">';
   S.accounts.forEach(function(a){
