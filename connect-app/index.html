@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0d1c2e">
-<title>Connect — إدارة الشركة</title>
+<meta name="application-name" content="كونكت ون">
+<meta name="apple-mobile-web-app-title" content="كونكت ون">
+<meta name="mobile-web-app-capable" content="yes">
+<title>كونكت ون — Consider it done</title>
 <link rel="icon" href="https://www.connect-cont.com/logo-icon-180.png">
 <link rel="apple-touch-icon" href="https://www.connect-cont.com/logo-icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -199,7 +202,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
   <div class="top-in">
     <div class="brand">
       <img src="https://www.connect-cont.com/logo-icon-180.png" alt="">
-      <div><b>Connect</b><span>إدارة الشركة</span></div>
+      <div><b>كونكت ون</b><span>Consider it done</span></div>
     </div>
     <div class="top-sp"></div>
     <button class="iconbtn" id="btnSettings" aria-label="الإعدادات">
@@ -222,7 +225,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 20:50';
+var BUILD='2026-12-25 · 20:40';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -244,12 +247,7 @@ function mntStatus(c){
       if(!(+x.km>0))return;
       if(!last||(x.date||'')>last.date)last={date:x.date||'',km:+x.km};
     });
-    if(!last){
-      if(!cur)return {type:t,state:'noreading',interval:MINT[t]};
-      /* العربية عمرها ما عملت النوع ده: بنحسب من صفر */
-      var d0=MINT[t],r0=d0-cur;
-      return {type:t,state:(r0<=0?'over':(r0<=500?'soon':'ok')),interval:MINT[t],lastKm:0,lastDate:'',due:d0,remain:r0,fromZero:true};
-    }
+    if(!last)return {type:t,state:'noreading',interval:MINT[t]};
     var due=last.km+MINT[t],remain=due-cur;
     return {type:t,state:(remain<=0?'over':(remain<=500?'soon':'ok')),interval:MINT[t],lastKm:last.km,lastDate:last.date,due:due,remain:remain};
   });
@@ -471,7 +469,6 @@ function render(){
   else if(U.tab==='dep')v.innerHTML=viewDeposits();
   else v.innerHTML=viewExpenses();
   window.scrollTo({top:0});
-  try{showImportCard()}catch(e){}
 }
 function emptyBox(t,s){return '<div class="card empty"><b>'+t+'</b>'+s+'</div>'}
 function monthBar(m){
@@ -636,7 +633,7 @@ function viewCars(){
       else if(s.state==='ok'){txt='كمان '+money(s.remain)+' كم'}
       else{txt='محتاج قراءة عدّاد'}
       h+='<div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;background:'+(bg||'transparent')+';margin-bottom:4px">'+
-         '<span style="font-size:12.5px;font-weight:800;color:'+(bg?col:'var(--ink)')+'">'+esc(s.type)+(s.fromZero?' <span style="font-size:10px;font-weight:700;color:var(--muted)">(لسه ماتعملش)</span>':'')+'</span>'+
+         '<span style="font-size:12.5px;font-weight:800;color:'+(bg?col:'var(--ink)')+'">'+esc(s.type)+'</span>'+
          '<span style="font-size:10.5px;font-weight:700;color:var(--muted)">كل '+money(s.interval)+'</span>'+
          '<span style="flex:1"></span>'+
          '<span style="font-size:12px;font-weight:700;color:'+col+'">'+txt+'</span></div>';
@@ -1128,7 +1125,7 @@ function payrollCanvas(m){
   x.textAlign='left';x.fillText(money(total)+' ج.م',pad+6,ty+totH/2);
   ty+=totH;
   x.fillStyle='#8a8580';x.font='600 19px Cairo, sans-serif';x.textAlign='right';
-  x.fillText('اتصدر من تطبيق Connect · '+dayLabel(todayISO()),W-pad,ty+34);
+  x.fillText('اتصدر من تطبيق كونكت ون · '+dayLabel(todayISO()),W-pad,ty+34);
   return c;
 }
 function shareCanvas(c,name,title){
@@ -1214,7 +1211,7 @@ function reportCanvas(m){
   block('المنصرف',d.spent,cat);
   block('المرتبات',t.payroll,pay);
   x.textAlign='right';x.fillStyle='#8a8580';x.font='600 19px Cairo, sans-serif';
-  x.fillText('اتصدر من تطبيق Connect · '+dayLabel(todayISO()),W-pad,H-28);
+  x.fillText('اتصدر من تطبيق كونكت ون · '+dayLabel(todayISO()),W-pad,H-28);
   return c;
 }
 function exportReportImage(m){
@@ -1288,7 +1285,7 @@ function backup(){
   var payload={app:'connect-app',exportedAt:new Date().toISOString(),state:S};
   var name='connect-backup-'+todayISO()+'.json';
   var blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
-  shareFile(blob,name,'application/json','نسخة احتياطية — Connect','نسخة بيانات Connect بتاريخ '+dayLabel(todayISO())).then(function(ok){
+  shareFile(blob,name,'application/json','نسخة احتياطية — كونكت ون','نسخة بيانات كونكت ون بتاريخ '+dayLabel(todayISO())).then(function(ok){
     if(ok){backupDone();toast('اتحفظت — اختارت Drive أو واتساب')}
     else{
       download(blob,name);backupDone();toast('اتنزلت النسخة على الجهاز');
@@ -1359,7 +1356,7 @@ function gateBox(inner){
   el('view').innerHTML='<div style="max-width:400px;margin:9vh auto 0">'+
     '<div class="card pad center" style="padding:26px 20px">'+
     '<img src="https://www.connect-cont.com/logo-icon-180.png" alt="" style="width:64px;height:64px;border-radius:18px;background:#fff;padding:6px;box-shadow:0 6px 18px -8px rgba(13,28,46,.4)">'+
-    '<div style="font-weight:800;font-size:18px;margin-top:10px">Connect — إدارة الشركة</div>'+
+    '<div style="font-weight:800;font-size:18px;margin-top:10px">كونكت ون</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Consider it done</div>'+
     inner+'</div>'+
     '<div class="xs muted center" style="margin-top:12px">التطبيق ده خاص بآيمن وبس.</div></div>';
 }
@@ -1376,7 +1373,7 @@ function enableBio(){
   var uidb=new Uint8Array(16);crypto.getRandomValues(uidb);
   navigator.credentials.create({publicKey:{
     challenge:ch,
-    rp:{id:location.hostname,name:'Connect'},
+    rp:{id:location.hostname,name:'كونكت ون'},
     user:{id:uidb,name:'ayman',displayName:'Ayman'},
     pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',requireResidentKey:false},
@@ -1476,177 +1473,6 @@ function openPinChange(){
     '<div class="xs muted" style="margin-top:10px;opacity:.7">نسخة التطبيق: '+BUILD+'</div>';
   openSheet('الأمان',body,'');
 }
-/* ------------------------------------------------ import from a link */
-/* رابط فيه بيانات جاهزة: https://www.connect-cont.com/connect-app/#add=<base64url JSON>
- * (وبيقبل ?add= كمان). مفيش كتابة قبل ما آيمن يدوس «أضف». */
-var PENDING_IMPORT=null, IMPORT_SHOWN=false;
-function b64uDecode(s){
-  s=String(s||'').replace(/-/g,'+').replace(/_/g,'/').replace(/\s+/g,'');
-  while(s.length%4)s+='=';
-  try{return decodeURIComponent(escape(atob(s)))}catch(e){}
-  try{return atob(s)}catch(e){return ''}
-}
-function cleanImportURL(){
-  try{
-    var h=(location.hash||'').replace(/^#/,'');
-    if(/(^|&)add=/.test(h))h='';
-    var q=(location.search||'').replace(/^\?/,'').split('&').filter(function(x){return x&&!/^add=/.test(x)}).join('&');
-    history.replaceState({k:'tab',tab:(U.tab||'home')},'',location.pathname+(q?'?'+q:'')+(h?'#'+h:''));
-  }catch(e){}
-}
-function findCarByWord(w){
-  var n=qnorm(w);if(!n)return '';
-  var hit='',wd=String(w||'').replace(/\D/g,'');
-  S.cars.forEach(function(c){
-    if(hit)return;
-    var dn=qnorm(c.driver||''),cn=qnorm(c.name||''),pl=String(c.plate||'').replace(/\D/g,'');
-    if(dn&&(n.indexOf(dn)>=0||dn.indexOf(n)>=0)){hit=c.id;return}
-    if(cn&&(n.indexOf(cn)>=0||cn.indexOf(n)>=0)){hit=c.id;return}
-    if(pl&&wd&&wd.indexOf(pl)>=0)hit=c.id;
-  });
-  return hit;
-}
-function findTypeByWord(w){
-  var n=qnorm(w);if(!n)return '';
-  var pats=[];
-  TYPE_ALIAS.forEach(function(pa){pa[1].forEach(function(pp){pats.push({type:pa[0],p:qnorm(pp)})})});
-  pats.sort(function(a,b){return b.p.length-a.p.length});
-  for(var i=0;i<pats.length;i++){if(pats[i].p&&(n.indexOf(pats[i].p)>=0||pats[i].p.indexOf(n)>=0))return pats[i].type}
-  return '';
-}
-function impDate(v){
-  var t=arDigits(String(v||'')).trim();if(!t)return todayISO();
-  var m=t.match(/(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
-  if(m)return m[1]+'-'+p2(m[2])+'-'+p2(m[3]);
-  m=t.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
-  if(m){var yy=+m[3];if(yy<100)yy+=2000;return yy+'-'+p2(m[2])+'-'+p2(m[1])}
-  return todayISO();
-}
-function impNum(v){var n=Number(arDigits(String(v==null?'':v)).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0}
-function normalizeImport(o){
-  o=o||{};
-  var it={carId:'',types:[],km:0,cost:0,date:todayISO(),note:''};
-  var carRaw=o.carId||o.car||o.driver||o.plate||'';
-  it.carId=(o.carId&&carById(o.carId))?o.carId:findCarByWord(carRaw);
-  var tp=o.types||o.type||'';
-  (Array.isArray(tp)?tp:String(tp).split(/[·,+،\/]+/)).forEach(function(x){
-    if(!String(x).trim())return;
-    var t=findTypeByWord(x)||MTYPES.filter(function(m){return qnorm(m)===qnorm(x)})[0];
-    if(t&&it.types.indexOf(t)<0)it.types.push(t);
-  });
-  var kmv=(o.km!=null?o.km:(o.odo!=null?o.odo:o.odometer));
-  it.km=(kmv==null||kmv==='')?0:impNum(kmv);
-  it.cost=(o.cost==null||o.cost==='')?0:impNum(o.cost);
-  it.noDate=!(o.date!=null&&String(o.date).trim()!=='');
-  it.date=impDate(o.date);
-  it.note=String(o.note||'').slice(0,120);
-  return it;
-}
-function importFromLine(txt){
-  var q=parseQuickLine(txt);
-  return {carId:q.carId,types:(q.type?[q.type]:[]),km:+q.km||0,cost:+q.cost||0,date:q.date||todayISO(),note:''};
-}
-function importRawFromURL(){
-  var h=(location.hash||'').replace(/^#/,''),q=(location.search||'').replace(/^\?/,'');
-  var m=h.match(/(?:^|&)add=([^&]*)/)||q.match(/(?:^|&)add=([^&]*)/);
-  return m?m[1]:'';
-}
-var IMPORT_RAW=importRawFromURL();
-function readImportPayload(){
-  var raw=IMPORT_RAW||'';
-  if(!raw)return null;
-  var txt=b64uDecode(raw);
-  if(!txt){try{txt=decodeURIComponent(raw)}catch(e){txt=''}}
-  txt=String(txt||'').trim();
-  if(!txt)return {items:[]};
-  var data=null;
-  try{data=JSON.parse(txt)}catch(e){}
-  if(data){var arr=Array.isArray(data)?data:[data];return {items:arr.slice(0,12).map(normalizeImport)}}
-  if(txt.length<=300)return {items:[importFromLine(txt)]};
-  return {items:[]};
-}
-function impItemLine(it){
-  var car=carById(it.carId);
-  var carTxt=car?(esc(car.driver||car.name)+' · '+esc(car.plate)):'<span style="color:#a3281f;font-weight:800">العربية مش معروفة</span>';
-  var typeTxt=it.types.length?esc(it.types.join(' · ')):'<span style="color:#a3281f;font-weight:800">النوع مش معروف</span>';
-  var h='<div class="item" style="cursor:default;padding:11px 0">';
-  h+='<div class="av" style="color:#2f4a6b;background:#eef3f9"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6.5 17l1.6-5.2A2 2 0 0 1 10 10.5h4a2 2 0 0 1 1.9 1.3L17.5 17M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M16 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/></svg></div>';
-  h+='<div class="grow"><div class="t">'+typeTxt+'</div><div class="d">'+carTxt+'</div>';
-  h+='<div class="d">'+(it.km?'العدّاد '+money(it.km)+' كم':'من غير عدّاد')+' · '+dayLabel(it.date)+(it.noDate?' (تاريخ النهارده)':'')+(it.cost?' · '+money(it.cost)+' ج.م':'')+'</div></div></div>';
-  return h;
-}
-function impCardHTML(items){
-  var h='<div class="card" style="margin-bottom:10px">'+items.map(impItemLine).join('')+'</div>';
-  var dup=[],low=[],noKm=0,badCar=false,badType=false;
-  items.forEach(function(it){
-    if(!it.km)noKm++;
-    var car=carById(it.carId);
-    if(!car)badCar=true;
-    if(!it.types.length)badType=true;
-    if(car&&it.km&&it.km<carOdo(car))low.push({it:it,odo:carOdo(car)});
-    if(car&&it.types.length){
-      var m=S.maintenance.filter(function(x){
-        return x.carId===it.carId&&x.date===it.date&&mntTypesOf(x).filter(function(t){return it.types.indexOf(t)>=0}).length>0;
-      })[0];
-      if(m)dup.push({it:it,m:m});
-    }
-  });
-  if(dup.length)h+='<div class="notice" style="margin-bottom:8px"><span>⚠️</span><div>في سجل شبه ده مسجل قبل كده على نفس العربية ونفس اليوم ('+esc(dup[0].m.type||'')+' · '+dayLabel(dup[0].it.date)+'). لو ده تسجيل تاني، تقدر تضيفه عادي.</div></div>';
-  if(low.length)h+='<div class="notice" style="margin-bottom:8px"><span>🤔</span><div>العدّاد في اللينك ('+money(low[0].it.km)+' كم) أقل من عدّاد العربية المسجل ('+money(low[0].odo)+' كم). اتأكد قبل ما تضيف.</div></div>';
-  if(noKm)h+='<div class="notice" style="margin-bottom:8px"><span>🔢</span><div><b>من غير عدّاد.</b> السجل هيتحفظ من غير قراءة عدّاد، وتنبيه الصيانة الجاية للعربية دي مش هيتحسب لحد ما تدخل العدّاد الحالي من زرار «العداد» في تبويب العربيات.</div></div>';
-  if(badCar)h+='<label class="f"><span>اختار العربية</span></label><div class="chips">'+S.cars.map(function(c){return '<button class="chip" data-impcar="'+c.id+'">'+esc(c.driver||c.name)+' · '+esc(c.plate)+'</button>'}).join('')+'</div>';
-  if(badType)h+='<label class="f" style="margin-top:10px"><span>اختار نوع الصيانة</span></label><div class="chips" style="flex-wrap:wrap;overflow:visible">'+MTYPES.map(function(t){return '<button class="chip" data-imptype="'+esc(t)+'">'+esc(t)+'</button>'}).join('')+'</div>';
-  return h;
-}
-function checkImportURL(){
-  IMPORT_RAW=importRawFromURL();
-  var ip=readImportPayload();
-  if(ip&&ip.items&&ip.items.length){PENDING_IMPORT=ip;IMPORT_SHOWN=false;cleanImportURL();if(unlocked())render();return true}
-  return false;
-}
-function showImportCard(){
-  if(!PENDING_IMPORT||!PENDING_IMPORT.items||!PENDING_IMPORT.items.length)return;
-  if(IMPORT_SHOWN||!unlocked())return;
-  IMPORT_SHOWN=true;
-  var items=PENDING_IMPORT.items;
-  var footer='<div style="display:flex;flex-direction:column;gap:8px;width:100%">'+
-    '<button class="btn primary wide" data-act="imp-add">أضف</button>'+
-    '<button class="btn wide" data-act="imp-cancel">إلغاء</button></div>';
-  openSheet('وارد من لينك — تأكيد','<div id="imp_body"></div>',footer);
-  var sheet=el('sheet');
-  var paint=function(){
-    var b=el('imp_body');if(!b)return;
-    b.innerHTML=impCardHTML(items);
-    b.querySelectorAll('[data-impcar]').forEach(function(btn){
-      btn.onclick=function(){items.forEach(function(it){if(!it.carId)it.carId=btn.getAttribute('data-impcar')});paint()};
-    });
-    b.querySelectorAll('[data-imptype]').forEach(function(btn){
-      btn.onclick=function(){items.forEach(function(it){if(!it.types.length)it.types=[btn.getAttribute('data-imptype')]});paint()};
-    });
-    var ok=items.every(function(it){return it.carId&&it.types.length});
-    var add=sheet.querySelector('[data-act="imp-add"]');
-    if(add){if(ok)add.removeAttribute('disabled');else add.setAttribute('disabled','')}
-  };
-  paint();
-}
-function importAdd(){
-  var items=(PENDING_IMPORT&&PENDING_IMPORT.items)||[];
-  var n=0,lastDate=todayISO(),noKm=0;
-  items.forEach(function(it){
-    if(!it.carId||!it.types.length)return;
-    S.maintenance.push({id:uid('m'),carId:it.carId,types:it.types.slice(),type:it.types.join(' · '),date:it.date||todayISO(),km:+it.km||0,cost:+it.cost||0,note:it.note||'من لينك',createdAt:Date.now()});
-    var c=carById(it.carId);if(c&&+it.km>(+c.odo||0))c.odo=+it.km;
-    lastDate=it.date||lastDate;if(!it.km)noKm++;n++;
-  });
-  PENDING_IMPORT=null;
-  if(!n){toast('مفيش حاجة تتضاف');return}
-  save();U.month=monthOf(lastDate);U.tab='cars';
-  hideSheet();
-  try{history.replaceState({k:'tab',tab:'cars'},'','#cars')}catch(e){}
-  render();
-  toast('اتضافت '+n+' صيانة'+(noKm?' — من غير عدّاد':''));
-}
-
 function boot(){
   var rec=pinRec();
   if(!rec){showPinSetup(false);return}
@@ -1910,8 +1736,6 @@ document.addEventListener('click',function(ev){
       S.maintenance=S.maintenance.filter(function(z){return z.id!==id});save();closeSheet();render();toast('اتنقل للسلة');
       break;
     }
-    case 'imp-add': importAdd(); break;
-    case 'imp-cancel': {PENDING_IMPORT=null;hideSheet();try{history.replaceState({k:'tab',tab:U.tab},'','#'+(U.tab||'home'))}catch(e){}break}
     case 'settings': closeSheet(); setTimeout(openSettings,60); break;
     case 'save-settings': {
       var dayV=Number((el('f_day')||{}).value);
@@ -2035,11 +1859,7 @@ function applyHash(){var h=(location.hash||'').replace(/^#/,'');var parts=h.spli
  if(parts[1]&&/^\d{4}-\d{2}$/.test(parts[1])){U.month=parts[1];return true}
  return false}
 (function(){applyHash();})();
-window.addEventListener('hashchange',function(){applyHash();checkImportURL()});
-window.addEventListener('pageshow',function(){checkImportURL()});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkImportURL()});
-PENDING_IMPORT=readImportPayload();
-if(PENDING_IMPORT&&PENDING_IMPORT.items&&PENDING_IMPORT.items.length)cleanImportURL();
+window.addEventListener('hashchange',function(){applyHash();if(unlocked())render()});
 try{history.replaceState({k:'home'},'','#'+(U.tab||'home'))}catch(e){}
 boot();
 </script>
