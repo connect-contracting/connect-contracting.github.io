@@ -228,7 +228,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 21:10 · تصفير البيانات';
+var BUILD='2026-12-25 · 21:18 · تصفير البيانات';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -985,6 +985,7 @@ function resetData(){
     if(finished)return; finished=true;
     var fresh=defaultState();
     fresh.settings=Object.assign({},fresh.settings,keep);
+    fresh.lastAutoBackupAt=Date.now();
     S=fresh;
     try{localStorage.removeItem(KEY+'_prev')}catch(e){}
     save();
