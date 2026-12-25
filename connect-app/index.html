@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 14:33';
+var BUILD='2026-12-25 · 15:47';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -250,7 +250,7 @@ var PHOTOS={"s_abdeldayem": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll,noPlan){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true,noPlan:!!noPlan}}
   var D={
-    version:10, createdAt:Date.now(), updatedAt:Date.now(),
+    version:11, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
       st('s_ayman','أيمن','صاحب الشركة',10000,0,true,true),
@@ -344,6 +344,10 @@ var S=(function(){
       if(s.lastBackupAt===undefined)s.lastBackupAt=null;
       s.version=10;
     }
+    if((s.version||1)<11){
+      s.salaryOverrides=s.salaryOverrides||{};
+      s.version=11;
+    }
     return s;
   }catch(e){return defaultState()}
 })();
@@ -363,6 +367,31 @@ function carById(id){for(var i=0;i<S.cars.length;i++)if(S.cars[i].id===id)return
 function accById(id){for(var i=0;i<S.accounts.length;i++)if(S.accounts[i].id===id)return S.accounts[i];return null}
 
 /* ------------------------------------------------------------------- calc */
+function salaryFor(m,id){
+  var p=staffById(id)||{};
+  var ov=S.salaryOverrides||{};
+  var best=null;
+  Object.keys(ov).forEach(function(k){
+    if(k<=m&&ov[k]&&ov[k][id]!=null){
+      if(best===null||k>best)best=k;
+    }
+  });
+  if(best!==null)return +ov[best][id]||0;
+  return +p.salary||0;
+}
+function setSalaryMonth(m,id,v,base){
+  S.salaryOverrides=S.salaryOverrides||{};
+  S.salaryOverrides[m]=S.salaryOverrides[m]||{};
+  if(!v||v===base)delete S.salaryOverrides[m][id];
+  else S.salaryOverrides[m][id]=v;
+  if(!Object.keys(S.salaryOverrides[m]).length)delete S.salaryOverrides[m];
+}
+function salaryOverrideMonth(m,id){
+  var ov=S.salaryOverrides||{};
+  var hit=null;
+  Object.keys(ov).forEach(function(k){if(k===m&&ov[k]&&ov[k][id]!=null)hit=k});
+  return hit;
+}
 function bonusOf(m,id){
   var b=S.bonuses&&S.bonuses[m];
   return b?(+b[id]||0):0;
@@ -387,8 +416,9 @@ function payrollRows(m){
     var dayAll=days*dayRate;
     var nightUp=Math.max(0,nightRate-dayRate)*nights;
     var bonus=bonusOf(m,p.id);
-    var total=(+p.salary||0)+(+p.extra||0)+dayAll+nightUp+bonus;
-    rows.push({p:p,days:days,nights:nights,dayAll:dayAll,nightUp:nightUp,nightRate:nightRate,bonus:bonus,total:total});
+    var sal=salaryFor(m,p.id);
+    var total=sal+(+p.extra||0)+dayAll+nightUp+bonus;
+    rows.push({p:p,salary:sal,days:days,nights:nights,dayAll:dayAll,nightUp:nightUp,nightRate:nightRate,bonus:bonus,total:total});
   });
   return rows;
 }
@@ -548,7 +578,7 @@ function viewPay(){
       '<div class="row"><div class="grow"><div class="nm">'+esc(r.p.name)+'</div><div class="xs muted">'+esc(r.p.role||'')+(r.p.extra?' · شامل '+money(r.p.extra)+' ثابت':'')+(r.bonus?' · <b style="color:#a8650f">بونص '+money(r.bonus)+'</b>':'')+'</div></div>'+
       '<div class="tot money">'+money(r.total)+'</div></div>'+
       '<div class="pgrid">'+
-        '<div><div class="k">مرتب</div><div class="v">'+money(r.p.salary)+'</div></div>'+
+        '<div><div class="k">مرتب'+(r.salary!==(+r.p.salary||0)?' (معدّل)':'')+'</div><div class="v">'+money(r.salary)+'</div></div>'+
         '<div><div class="k">أيام</div><div class="v">'+r.days+'</div></div>'+
         '<div><div class="k">بدل أيام</div><div class="v">'+money(r.dayAll)+'</div></div>'+
         '<div><div class="k">مبيت</div><div class="v">'+r.nights+(r.nightUp?' · +'+money(r.nightUp):'')+'</div></div>'+
@@ -831,15 +861,20 @@ function openPerson(id){
   var nightUp=Math.max(0,(+S.settings.overnightDayAllowance||0)-dayRate)*nights;
   var dayAll=days.length*dayRate;
   var bonus=bonusOf(m,id);
-  var total=(+p.salary||0)+(+p.extra||0)+dayAll+nightUp+bonus;
+  var sal=salaryFor(m,id);
+  var ovThis=salaryOverrideMonth(m,id);
+  var total=sal+(+p.extra||0)+dayAll+nightUp+bonus;
   var body='';
   body+='<div class="card pad" style="background:linear-gradient(135deg,#0d1c2e,#2f4a6b);color:#fff;border:0"><div class="xs" style="color:#a9c4e0;font-weight:700">'+esc(p.name)+' · '+monthLabel(m)+'</div><div class="money" style="font-size:25px;font-weight:800">'+money(total)+' <span style="font-size:13px;opacity:.8">ج.م</span></div></div>';
   body+='<div class="pgrid" style="grid-template-columns:1fr 1fr;margin-top:12px">'+
-    '<div><div class="k">مرتب ثابت</div><div class="v">'+money(p.salary)+'</div></div>'+
+    '<div><div class="k">مرتب '+monthLabel(m)+(ovThis?' (معدّل)':'')+'</div><div class="v">'+money(sal)+'</div></div>'+
     '<div><div class="k">بند ثابت</div><div class="v">'+money(p.extra)+'</div></div>'+
     '<div><div class="k">أيام ('+days.length+') × '+money(S.settings.dayAllowance)+'</div><div class="v">'+money(dayAll)+'</div></div>'+
     '<div><div class="k">ليالي مبيت ('+nights+') × فرق '+money(Math.max(0,(+S.settings.overnightDayAllowance||0)-dayRate))+'</div><div class="v">'+money(nightUp)+'</div></div>'+
     '<div><div class="k">بونص الشهر</div><div class="v" style="color:#a8650f">'+money(bonus)+'</div></div></div>';
+  body+='<div class="card pad" style="margin-top:12px"><label class="f" style="margin:0"><span>مرتب '+monthLabel(m)+' (ج.م) — بيسري من الشهر ده وطالع</span><div style="display:flex;gap:8px"><input id="f_salmon" inputmode="numeric" placeholder="'+(+p.salary||0)+'" value="'+(sal||'')+'" style="flex:1;min-width:0"><button class="btn primary" style="flex:0 0 auto;padding:0 16px" data-act="save-salary-month" data-id="'+id+'">حفظ</button></div></label>'+
+    '<div class="xs muted" style="margin-top:6px">المرتب الأساسي في إدارة الفريق: '+money(p.salary)+' ج.م. التعديل هنا بيأثر من '+monthLabel(m)+' وطالع، والشهور اللي قبلها زي ما هي.'+
+    (ovThis?' <button class="lnk" data-act="clear-salary-month" data-id="'+id+'" style="font-size:12px">رجّع للأساسي</button>':'')+'</div></div>';
   body+='<div class="card pad" style="margin-top:12px"><label class="f" style="margin:0"><span>بونص '+monthLabel(m)+' (ج.م)</span><div style="display:flex;gap:8px"><input id="f_bonus" inputmode="numeric" placeholder="0" value="'+(bonus||'')+'" style="flex:1;min-width:0"><button class="btn primary" style="flex:0 0 auto;padding:0 16px" data-act="save-bonus" data-id="'+id+'">حفظ البونص</button></div></label></div>';
   body+='<div class="hd"><h2>أيام الشهر</h2><span class="xs muted">'+days.length+'</span></div>';
   if(!days.length)body+='<div class="empty sm">مفيش أيام مسجلة.</div>';
@@ -861,7 +896,7 @@ function payrollCSV(m){
   if(hasB)lines[0].push('بونص');
   lines[0].push('الإجمالي');
   rows.forEach(function(r){
-    var l=[r.p.name,r.p.salary,r.days,r.dayAll,r.nights,r.nightUp,r.p.extra||0];
+    var l=[r.p.name,r.salary,r.days,r.dayAll,r.nights,r.nightUp,r.p.extra||0];
     if(hasB)l.push(r.bonus||0);
     l.push(r.total);lines.push(l);
   });
@@ -897,7 +932,7 @@ function payrollCanvas(m){
   rows.forEach(function(r,i){
     ty+=rowH;
     if(i%2===0){x.fillStyle='#fffdfb';x.fillRect(pad-10,ty-rowH,W-2*pad+20,rowH)}
-    var vals=[r.p.name,money(r.p.salary),String(r.days),money(r.dayAll),String(r.nights),money(r.nightUp),money(r.p.extra||0)];
+    var vals=[r.p.name,money(r.salary),String(r.days),money(r.dayAll),String(r.nights),money(r.nightUp),money(r.p.extra||0)];
     if(hasB)vals.push(money(r.bonus||0));
     vals.push(money(r.total));
     cx=W-pad;
@@ -1367,6 +1402,22 @@ document.addEventListener('click',function(ev){
       break;
     }
     case 'pay-person': openPerson(id); break;
+    case 'save-salary-month': {
+      var sv=Number((el('f_salmon')||{}).value)||0;
+      if(sv<=0){toast('اكتب مرتب أكبر من صفر');return}
+      var pp2=staffById(id)||{name:'',salary:0};
+      setSalaryMonth(U.month,id,sv,+pp2.salary||0);
+      save();closeSheet();render();openPerson(id);
+      toast('تم تعديل مرتب '+pp2.name+' من '+monthLabel(U.month));
+      break;
+    }
+    case 'clear-salary-month': {
+      var pp3=staffById(id)||{name:''};
+      setSalaryMonth(U.month,id,0,0);
+      save();closeSheet();render();openPerson(id);
+      toast('رجعت مرتب '+pp3.name+' للأساسي');
+      break;
+    }
     case 'save-bonus': {
       var bv=Number((el('f_bonus')||{}).value)||0;
       if(bv<0){toast('البونص مش بالسالب');return}
