@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 15:59';
+var BUILD='2026-12-25 · 16:03';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -1193,8 +1193,13 @@ function viewDeposits(){
   h+='<div class="hd"><h2>الأرصدة البنكية</h2><span class="xs muted">آخر تحديث منك</span></div>';
   h+='<div class="stats" style="grid-template-columns:1fr 1fr">';
   S.accounts.forEach(function(a){
-    h+='<div class="stat" data-act="set-bal" data-id="'+a.id+'" style="cursor:pointer"><div class="k">'+esc(a.name)+'</div><div class="v money">'+money(a.balance)+'</div><div class="s">'+(a.updatedAt?'آخر تحديث '+dayLabel(a.updatedAt):'لسه مش متحدّث')+'</div></div>';
+    var depA=depositsFor(a.name);
+    h+='<div class="stat" data-act="set-bal" data-id="'+a.id+'" style="cursor:pointer"><div class="k">'+esc(a.name)+'</div><div class="v money">'+money(accountTotal(a))+'</div><div class="s">يدوي '+money(a.balance)+(depA?' + إيداعات '+money(depA):'')+'</div></div>';
   });
+  var cash=depositsFor('كاش');
+  if(cash>0){
+    h+='<div class="stat"><div class="k">كاش</div><div class="v money">'+money(cash)+'</div><div class="s">من الإيداعات النقدية</div></div>';
+  }
   h+='</div>';
   h+='<div class="btnrow" style="margin-top:12px"><button class="btn primary wide" data-act="add-dep">+ سجّل إيداع</button></div>';
   if(!list.length){
@@ -1224,7 +1229,7 @@ function openDeposit(id){
   var body='';
   body+='<label class="f"><span>المبلغ (ج.م)</span><input type="number" inputmode="decimal" id="f_amt" value="'+(x?x.amount:'')+'" placeholder="0" style="font-size:22px;font-weight:800"></label>';
   body+='<label class="f"><span>الشركة</span></label><div class="chips" id="coChips" style="flex-wrap:wrap;overflow:visible">'+COMPANIES.map(function(c){return '<button class="chip" data-co="'+esc(c)+'" aria-pressed="'+(co===c)+'">'+esc(c)+'</button>'}).join('')+'<button class="chip" data-co="__other" aria-pressed="'+(isOther?'true':'false')+'">أخرى</button></div>';
-  body+='<label class="f"><span>الحساب اللي دخل عليه</span></label><div class="chips" id="accChips">'+S.accounts.map(function(a){return '<button class="chip" data-acc="'+esc(a.name)+'" aria-pressed="'+((x?x.account:S.accounts[0].name)===a.name)+'">'+esc(a.name)+'</button>'}).join('')+'<button class="chip" data-acc="كاش" aria-pressed="'+((x&&x.account==='كاش')?'true':'false')+'">كاش</button></div>';
+  body+='<label class="f"><span>الحساب اللي دخل عليه (بيزوّد رصيده)</span></label><div class="chips" id="accChips">'+S.accounts.map(function(a){return '<button class="chip" data-acc="'+esc(a.name)+'" aria-pressed="'+((x?x.account:S.accounts[0].name)===a.name)+'">'+esc(a.name)+'</button>'}).join('')+'<button class="chip" data-acc="كاش" aria-pressed="'+((x&&x.account==='كاش')?'true':'false')+'">كاش</button>'+'<button class="chip" data-acc="" aria-pressed="'+((x&&!x.account)?'true':'false')+'">بدون حساب</button></div>';
   body+='<label class="f" style="margin-top:10px"><span>اسم الشركة (لو «أخرى»)</span><input id="f_co_other" value="'+(isOther?esc(co):'')+'" placeholder="اكتب اسم الشركة"></label>';
   body+='<div class="two">'+dateField('f_date',x?x.date:todayISO(),'التاريخ')+'<label class="f"><span>السايت (اختياري)</span><input id="f_site" value="'+(x?esc(x.site||''):'')+'" placeholder="D0364"></label></div>';
   body+='<label class="f"><span>ملاحظة / مرجع</span><input id="f_note" value="'+(x?esc(x.note||''):'')+'" placeholder="رقم الشيك أو التحويل"></label>';
@@ -1251,10 +1256,17 @@ function openDeposit(id){
 }
 
 
+function depositsFor(name){
+  var t=0;
+  S.deposits.forEach(function(d){if((d.account||'')===name)t+=+d.amount||0});
+  return t;
+}
+function accountTotal(a){return (+a.balance||0)+depositsFor(a.name)}
 function openBalance(id){
   var a=accById(id);if(!a)return;
   var body='<div class="notice info" style="margin-bottom:12px"><span>🏦</span><div>الرصيد بس — مفيش أرقام حسابات ولا بيانات بنكية في التطبيق.</div></div>'+
-   '<label class="f"><span>رصيد '+esc(a.name)+' الحالي (ج.م)</span><input type="number" inputmode="decimal" id="f_bal" value="'+a.balance+'" style="font-size:22px;font-weight:800"></label>'+
+   '<label class="f"><span>الرصيد اليدوي لـ'+esc(a.name)+' (ج.م)</span><input type="number" inputmode="decimal" id="f_bal" value="'+a.balance+'" style="font-size:22px;font-weight:800"></label>'+
+   '<div class="xs muted">الرصيد المعروض = الرقم اللي بتكتبه هنا + إيداعات '+esc(a.name)+' ('+money(depositsFor(a.name))+' ج.م).</div>'+
    '<div class="xs muted">آخر تحديث: '+(a.updatedAt?dayLabel(a.updatedAt):'لسه مش متحدّث')+'</div>';
   openSheet('رصيد '+a.name,body,'<button class="btn primary wide" data-act="save-bal" data-id="'+id+'">حفظ الرصيد</button>');
   var sheet=el('sheet');
