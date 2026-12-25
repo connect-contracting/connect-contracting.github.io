@@ -230,7 +230,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 22:10 · صور الفريق';
+var BUILD='2026-12-25 · 22:34 · مشاركة البلانة';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -284,7 +284,7 @@ if(typeof PHOTOS_EXTRA!=='undefined'){for(var _pk2 in PHOTOS_EXTRA){if(PHOTOS_EX
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll,noPlan){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true,noPlan:!!noPlan}}
   var D={
-    version:13, createdAt:Date.now(), updatedAt:Date.now(),
+    version:15, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
       st('s_ayman','أيمن','صاحب الشركة',10000,0,true,true),
@@ -389,6 +389,18 @@ var S=(function(){
     if((s.version||1)<13){
       s.staff.forEach(function(p){if(PHOTOS[p.id])p.photo=PHOTOS[p.id]});
       s.version=13;
+    }
+    if((s.version||1)<14){
+      s.staff.forEach(function(p){if(PHOTOS[p.id])p.photo=PHOTOS[p.id]});
+      s.version=14;
+    }
+    if((s.version||1)<15){
+      /* owners stay without a photo: drop any photo stored for them, keep the nine team avatars */
+      s.staff.forEach(function(p){
+        if(p.id==='s_ayman'||p.id==='s_khalil'){if(p.photo)delete p.photo}
+        else if(PHOTOS[p.id])p.photo=PHOTOS[p.id];
+      });
+      s.version=15;
     }
     return s;
   }catch(e){return defaultState()}
@@ -594,16 +606,33 @@ function legacyCopy(txt){
   }catch(e){return false}
 }
 function copyPlanText(txt){
-  function ok(){toast('اتنسخ — الصقه في واتساب')}
+  function ok(){toast('اتنسخ — الصقه في واتساب');closeSheet()}
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(txt).then(ok).catch(function(){legacyCopy(txt)?ok():toast('مش قادر أنسخ — اختار النص بصباعك')});
   }else{legacyCopy(txt)?ok():toast('مش قادر أنسخ — اختار النص بصباعك')}
 }
+var _planDate=null;
 function sharePlanText(txt){
-  if(navigator.share){navigator.share({text:txt}).then(function(){closeSheet()}).catch(function(){})}
-  else copyPlanText(txt);
+  txt=String(txt||'');
+  if(!txt){toast('مفيش بلانة مسجلة في اليوم ده');return}
+  /* Web Share API first: called straight from the tap, nothing awaited before it */
+  if(navigator.share){
+    try{
+      navigator.share({text:txt}).then(function(){closeSheet()}).catch(function(err){
+        if(err&&err.name==='AbortError')return;   /* he cancelled the sheet */
+        copyPlanText(txt);                        /* share sheet refused the text */
+      });
+    }catch(e){copyPlanText(txt)}
+    return;
+  }
+  /* only when the phone has no Web Share: WhatsApp deep link, fully encoded */
+  var url='https://wa.me/?text='+encodeURIComponent(txt),w=null;
+  try{w=window.open(url,'_blank')}catch(e){}
+  if(!w){copyPlanText(txt);return}
+  closeSheet();
 }
 function openPlanShare(ds){
+  _planDate=ds;
   var txt=planMessage(ds);
   if(!txt){toast('مفيش بلانة مسجلة في اليوم ده');return}
   var prev=txt.split('\n').map(function(l){
@@ -611,8 +640,8 @@ function openPlanShare(ds){
   }).join('');
   var body='<div class="xs muted" style="margin-bottom:8px">ده النص اللي هيتبعت زي ما هو.</div>'+
     '<div class="card pad" style="background:#f7f3ee;border:1px solid var(--line)"><div id="plan_txt">'+prev+'</div></div>'+
-    '<button class="btn primary wide" data-act="plan-do-share" style="margin-top:12px">📤 مشاركة على واتساب</button>'+
-    '<button class="btn wide" data-act="plan-copy" style="margin-top:8px">📋 نسخ النص</button>';
+    '<button class="btn primary wide" data-act="plan-do-share" data-id="'+esc(ds)+'" style="margin-top:12px">📤 مشاركة على واتساب</button>'+
+    '<button class="btn wide" data-act="plan-copy" data-id="'+esc(ds)+'" style="margin-top:8px">📋 نسخ النص</button>';
   openSheet('مشاركة البلانة',body,'');
 }
 function viewDays(){
@@ -1069,11 +1098,9 @@ function resetData(){
 function openSettings(){
   var me=staffById('s_ayman'), co=staffById('s_khalil');
   var body='';
-  body+='<div class="card pad" style="margin-bottom:12px"><div class="row" style="gap:12px;align-items:center">'+avHTML(me,'big')+
-    '<div class="grow"><div class="t" style="font-size:15.5px;font-weight:800">'+esc(me?me.name:'أيمن')+'</div><div class="d">'+esc(me?(me.role||'صاحب الشركة'):'صاحب الشركة')+' · Connect Contracting</div></div></div>'+
+  body+='<div class="card pad" style="margin-bottom:12px"><div class="t" style="font-size:15.5px;font-weight:800">'+esc(me?me.name:'أيمن')+'</div><div class="d">'+esc(me?(me.role||'صاحب الشركة'):'صاحب الشركة')+' · Connect Contracting</div>'+
     '<div class="hr-tiny"></div>'+
-    '<div class="row" style="gap:12px;align-items:center">'+avHTML(co)+
-    '<div class="grow"><div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div></div></div>';
+    '<div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div>';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
   body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
         '<label class="f"><span>بدل اليوم اللي فيه مبيت</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightDayAllowance==null?'':S.settings.overnightDayAllowance)+'" placeholder="200"></label></div>';
@@ -2112,8 +2139,8 @@ document.addEventListener('click',function(ev){
     case 'reset-back': openResetSheet(1); break;
     case 'reset-go': resetData(); break;
     case 'plan-share': openPlanShare(id); break;
-    case 'plan-do-share': sharePlanText(planMessage(id)); break;
-    case 'plan-copy': copyPlanText(planMessage(id)); break;
+    case 'plan-do-share': sharePlanText(planMessage(id||_planDate)); break;
+    case 'plan-copy': copyPlanText(planMessage(id||_planDate)); break;
     case 'trash': closeSheet(); setTimeout(openTrash,60); break;
     case 'restore-item': {
       var t=S.trash.filter(function(z){return z.id===id})[0];
