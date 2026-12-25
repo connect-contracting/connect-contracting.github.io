@@ -230,7 +230,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 22:34 · مشاركة البلانة';
+var BUILD='2026-12-25 · 22:42 · مشاركة البلانة';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -284,7 +284,7 @@ if(typeof PHOTOS_EXTRA!=='undefined'){for(var _pk2 in PHOTOS_EXTRA){if(PHOTOS_EX
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll,noPlan){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true,noPlan:!!noPlan}}
   var D={
-    version:15, createdAt:Date.now(), updatedAt:Date.now(),
+    version:16, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
       st('s_ayman','أيمن','صاحب الشركة',10000,0,true,true),
@@ -401,6 +401,11 @@ var S=(function(){
         else if(PHOTOS[p.id])p.photo=PHOTOS[p.id];
       });
       s.version=15;
+    }
+    if((s.version||1)<16){
+      /* both owners use their own real photos; the nine team avatars stay */
+      s.staff.forEach(function(p){if(PHOTOS[p.id])p.photo=PHOTOS[p.id]});
+      s.version=16;
     }
     return s;
   }catch(e){return defaultState()}
@@ -1098,9 +1103,11 @@ function resetData(){
 function openSettings(){
   var me=staffById('s_ayman'), co=staffById('s_khalil');
   var body='';
-  body+='<div class="card pad" style="margin-bottom:12px"><div class="t" style="font-size:15.5px;font-weight:800">'+esc(me?me.name:'أيمن')+'</div><div class="d">'+esc(me?(me.role||'صاحب الشركة'):'صاحب الشركة')+' · Connect Contracting</div>'+
+  body+='<div class="card pad" style="margin-bottom:12px"><div class="row" style="gap:12px;align-items:center">'+avHTML(me,'big')+
+    '<div class="grow"><div class="t" style="font-size:15.5px;font-weight:800">'+esc(me?me.name:'أيمن')+'</div><div class="d">'+esc(me?(me.role||'صاحب الشركة'):'صاحب الشركة')+' · Connect Contracting</div></div></div>'+
     '<div class="hr-tiny"></div>'+
-    '<div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div>';
+    '<div class="row" style="gap:12px;align-items:center">'+avHTML(co)+
+    '<div class="grow"><div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div></div></div>';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
   body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
         '<label class="f"><span>بدل اليوم اللي فيه مبيت</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightDayAllowance==null?'':S.settings.overnightDayAllowance)+'" placeholder="200"></label></div>';
