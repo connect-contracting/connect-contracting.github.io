@@ -230,7 +230,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 21:52 · صور الفريق';
+var BUILD='2026-12-25 · 22:10 · صور الفريق';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -284,7 +284,7 @@ if(typeof PHOTOS_EXTRA!=='undefined'){for(var _pk2 in PHOTOS_EXTRA){if(PHOTOS_EX
 function defaultState(){
   function st(id,name,role,salary,extra,inPayroll,noPlan){return {id:id,name:name,role:role,salary:salary||0,extra:extra||0,inPayroll:inPayroll!==false,active:true,noPlan:!!noPlan}}
   var D={
-    version:12, createdAt:Date.now(), updatedAt:Date.now(),
+    version:13, createdAt:Date.now(), updatedAt:Date.now(),
     settings:{dayAllowance:120,overnightDayAllowance:200,company:'Connect Contracting'},
     staff:[
       st('s_ayman','أيمن','صاحب الشركة',10000,0,true,true),
@@ -385,6 +385,10 @@ var S=(function(){
     if((s.version||1)<12){
       s.staff.forEach(function(p){if(PHOTOS[p.id]&&(!p.photo||p.photo===PHOTOS_BASE[p.id]))p.photo=PHOTOS[p.id]});
       s.version=12;
+    }
+    if((s.version||1)<13){
+      s.staff.forEach(function(p){if(PHOTOS[p.id])p.photo=PHOTOS[p.id]});
+      s.version=13;
     }
     return s;
   }catch(e){return defaultState()}
