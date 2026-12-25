@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0d1c2e">
-<title>Connect — إدارة الشركة</title>
+<meta name="application-name" content="كونكت ون">
+<meta name="apple-mobile-web-app-title" content="كونكت ون">
+<meta name="mobile-web-app-capable" content="yes">
+<title>كونكت ون — Consider it done</title>
 <link rel="icon" href="https://www.connect-cont.com/logo-icon-180.png">
 <link rel="apple-touch-icon" href="https://www.connect-cont.com/logo-icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -199,7 +202,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
   <div class="top-in">
     <div class="brand">
       <img src="https://www.connect-cont.com/logo-icon-180.png" alt="">
-      <div><b>Connect</b><span>إدارة الشركة</span></div>
+      <div><b>كونكت ون</b><span>Consider it done</span></div>
     </div>
     <div class="top-sp"></div>
     <button class="iconbtn" id="btnSettings" aria-label="الإعدادات">
@@ -222,7 +225,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 20:40 · استيراد من لينك';
+var BUILD='2026-12-25 · 20:45 · استيراد من لينك';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -1128,7 +1131,7 @@ function payrollCanvas(m){
   x.textAlign='left';x.fillText(money(total)+' ج.م',pad+6,ty+totH/2);
   ty+=totH;
   x.fillStyle='#8a8580';x.font='600 19px Cairo, sans-serif';x.textAlign='right';
-  x.fillText('اتصدر من تطبيق Connect · '+dayLabel(todayISO()),W-pad,ty+34);
+  x.fillText('اتصدر من تطبيق كونكت ون · '+dayLabel(todayISO()),W-pad,ty+34);
   return c;
 }
 function shareCanvas(c,name,title){
@@ -1214,7 +1217,7 @@ function reportCanvas(m){
   block('المنصرف',d.spent,cat);
   block('المرتبات',t.payroll,pay);
   x.textAlign='right';x.fillStyle='#8a8580';x.font='600 19px Cairo, sans-serif';
-  x.fillText('اتصدر من تطبيق Connect · '+dayLabel(todayISO()),W-pad,H-28);
+  x.fillText('اتصدر من تطبيق كونكت ون · '+dayLabel(todayISO()),W-pad,H-28);
   return c;
 }
 function exportReportImage(m){
@@ -1288,7 +1291,7 @@ function backup(){
   var payload={app:'connect-app',exportedAt:new Date().toISOString(),state:S};
   var name='connect-backup-'+todayISO()+'.json';
   var blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
-  shareFile(blob,name,'application/json','نسخة احتياطية — Connect','نسخة بيانات Connect بتاريخ '+dayLabel(todayISO())).then(function(ok){
+  shareFile(blob,name,'application/json','نسخة احتياطية — كونكت ون','نسخة بيانات كونكت ون بتاريخ '+dayLabel(todayISO())).then(function(ok){
     if(ok){backupDone();toast('اتحفظت — اختارت Drive أو واتساب')}
     else{
       download(blob,name);backupDone();toast('اتنزلت النسخة على الجهاز');
@@ -1359,7 +1362,7 @@ function gateBox(inner){
   el('view').innerHTML='<div style="max-width:400px;margin:9vh auto 0">'+
     '<div class="card pad center" style="padding:26px 20px">'+
     '<img src="https://www.connect-cont.com/logo-icon-180.png" alt="" style="width:64px;height:64px;border-radius:18px;background:#fff;padding:6px;box-shadow:0 6px 18px -8px rgba(13,28,46,.4)">'+
-    '<div style="font-weight:800;font-size:18px;margin-top:10px">Connect — إدارة الشركة</div>'+
+    '<div style="font-weight:800;font-size:18px;margin-top:10px">كونكت ون</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Consider it done</div>'+
     inner+'</div>'+
     '<div class="xs muted center" style="margin-top:12px">التطبيق ده خاص بآيمن وبس.</div></div>';
 }
@@ -1376,7 +1379,7 @@ function enableBio(){
   var uidb=new Uint8Array(16);crypto.getRandomValues(uidb);
   navigator.credentials.create({publicKey:{
     challenge:ch,
-    rp:{id:location.hostname,name:'Connect'},
+    rp:{id:location.hostname,name:'كونكت ون'},
     user:{id:uidb,name:'ayman',displayName:'Ayman'},
     pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',requireResidentKey:false},
