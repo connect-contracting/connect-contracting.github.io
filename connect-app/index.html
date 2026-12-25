@@ -667,7 +667,7 @@ function viewPay(){
   if(!rows.length){h+='<div class="empty"><b>مفيش فريق متسجل</b>ضيف الأسماء من «إدارة الفريق».</div>';}
   rows.forEach(function(r){
     h+='<div class="pcard" data-act="pay-person" data-id="'+r.p.id+'">'+
-      '<div class="row"><div class="grow"><div class="nm">'+esc(r.p.name)+'</div><div class="xs muted">'+esc(r.p.role||'')+(r.p.extra?' · شامل '+money(r.p.extra)+' ثابت':'')+(r.bonus?' · <b style="color:#a8650f">بونص '+money(r.bonus)+'</b>':'')+'</div></div>'+
+      '<div class="row">'+avHTML(r.p)+'<div class="grow"><div class="nm">'+esc(r.p.name)+'</div><div class="xs muted">'+esc(r.p.role||'')+(r.p.extra?' · شامل '+money(r.p.extra)+' ثابت':'')+(r.bonus?' · <b style="color:#a8650f">بونص '+money(r.bonus)+'</b>':'')+'</div></div>'+
       '<div class="tot money">'+money(r.total)+'</div></div>'+
       '<div class="pgrid">'+
         '<div><div class="k">مرتب</div><div class="v">'+money(r.salary)+'</div></div>'+
