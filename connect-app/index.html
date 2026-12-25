@@ -228,7 +228,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 20:52 · استيراد من لينك + أيقونة';
+var BUILD='2026-12-25 · 20:56 · استيراد من لينك + أيقونة';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -623,10 +623,6 @@ function viewPay(){
 /* ------------------------------------------------------------------ cars */
 function viewCars(){
   var h='<div class="hd"><h2>العربيات</h2><button class="lnk" data-act="add-mnt">+ صيانة</button></div>';
-  h+='<div class="card pad" style="margin-bottom:10px"><div style="font-weight:800;font-size:14px">⚡ إدخال سريع</div>'+
-     '<div class="xs muted" style="margin:3px 0 8px">الزق سطر زي: عصام · تيل أمامي · 50000 · 25/12/2026</div>'+
-     '<div style="display:flex;gap:8px"><input id="q_line" placeholder="عصام · تيل أمامي · 50000" style="flex:1;min-width:0">'+
-     '<button class="btn primary" data-act="quick-parse" style="flex:0 0 auto;padding:0 14px;font-size:13px">راجع</button></div></div>';
   S.cars.forEach(function(c){
     var st=mntStatus(c),cur=carOdo(c),mt=0,ft=0;
     S.maintenance.forEach(function(x){if(x.carId===c.id)mt+=+x.cost||0});
