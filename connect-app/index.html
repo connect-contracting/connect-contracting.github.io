@@ -228,7 +228,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 21:18 · تصفير البيانات';
+var BUILD='2026-12-25 · 21:35 · مشاركة البلانة';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -552,6 +552,57 @@ function viewHome(){
 }
 
 /* -------------------------------------------------------------------- days */
+/* ------------------------------------------------- plan share (WhatsApp) */
+function planMessage(ds){
+  var rows=S.workdays.filter(function(w){return w.date===ds});
+  var groups=[],idx={};
+  rows.forEach(function(w){
+    var site=String(w.site||'').trim(),action=String(w.action||'').trim();
+    var key=site+'|'+action,g=idx[key];
+    if(!g){g={site:site,action:action,names:[]};idx[key]=g;groups.push(g)}
+    var p=staffById(w.staffId),nm=p&&p.name?p.name:'';
+    if(nm&&g.names.indexOf(nm)<0)g.names.push(nm);
+  });
+  groups=groups.filter(function(g){return g.names.length});
+  if(!groups.length)return '';
+  var d=String(ds||'').split('-');
+  var lines=['*Plan '+d[2]+'-'+d[1]+'-'+d[0]+'*'];
+  groups.forEach(function(g,i){
+    if(i)lines.push('');
+    lines.push(g.names.join(' - '));
+    var tail=(g.site+' '+g.action).trim();
+    if(tail)lines.push(tail);
+  });
+  return lines.join('\n');
+}
+function legacyCopy(txt){
+  try{
+    var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.top='-1000px';
+    document.body.appendChild(ta);ta.select();var r=document.execCommand('copy');document.body.removeChild(ta);return r;
+  }catch(e){return false}
+}
+function copyPlanText(txt){
+  function ok(){toast('اتنسخ — الصقه في واتساب')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(ok).catch(function(){legacyCopy(txt)?ok():toast('مش قادر أنسخ — اختار النص بصباعك')});
+  }else{legacyCopy(txt)?ok():toast('مش قادر أنسخ — اختار النص بصباعك')}
+}
+function sharePlanText(txt){
+  if(navigator.share){navigator.share({text:txt}).then(function(){closeSheet()}).catch(function(){})}
+  else copyPlanText(txt);
+}
+function openPlanShare(ds){
+  var txt=planMessage(ds);
+  if(!txt){toast('مفيش بلانة مسجلة في اليوم ده');return}
+  var prev=txt.split('\n').map(function(l){
+    return '<div style="font-size:14px;line-height:1.95;min-height:8px;white-space:pre-wrap;word-break:break-word" dir="auto">'+esc(l)+'</div>';
+  }).join('');
+  var body='<div class="xs muted" style="margin-bottom:8px">ده النص اللي هيتبعت زي ما هو.</div>'+
+    '<div class="card pad" style="background:#f7f3ee;border:1px solid var(--line)"><div id="plan_txt">'+prev+'</div></div>'+
+    '<button class="btn primary wide" data-act="plan-do-share" style="margin-top:12px">📤 مشاركة على واتساب</button>'+
+    '<button class="btn wide" data-act="plan-copy" style="margin-top:8px">📋 نسخ النص</button>';
+  openSheet('مشاركة البلانة',body,'');
+}
 function viewDays(){
   var m=U.month,h='';
   var list=S.workdays.filter(function(w){return monthOf(w.date)===m});
@@ -569,7 +620,9 @@ function viewDays(){
   dates.forEach(function(d){
     var items=byDate[d];
     items.sort(function(a,b){return (a.team||1)-(b.team||1)});
-    h+='<div class="hd"><h2>'+dayLabel(d)+'</h2><span class="pill b">'+items.length+'</span></div><div class="card">';
+    h+='<div class="hd"><h2>'+dayLabel(d)+'</h2><div style="display:flex;align-items:center;gap:10px">'+
+      '<button class="lnk" data-act="plan-share" data-id="'+d+'">📤 مشاركة</button>'+
+      '<span class="pill b">'+items.length+'</span></div></div><div class="card">';
     var lastTeam=null;
     items.forEach(function(w){
       var tm=w.team||1;
@@ -2040,6 +2093,9 @@ document.addEventListener('click',function(ev){
     case 'reset-step2': openResetSheet(2); break;
     case 'reset-back': openResetSheet(1); break;
     case 'reset-go': resetData(); break;
+    case 'plan-share': openPlanShare(id); break;
+    case 'plan-do-share': sharePlanText(planMessage(id)); break;
+    case 'plan-copy': copyPlanText(planMessage(id)); break;
     case 'trash': closeSheet(); setTimeout(openTrash,60); break;
     case 'restore-item': {
       var t=S.trash.filter(function(z){return z.id===id})[0];
