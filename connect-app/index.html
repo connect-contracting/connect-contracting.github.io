@@ -222,12 +222,12 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 16:12';
+var BUILD='2026-12-25 · 20:10';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
 var COUNTED={work:1,calibration:1};
-var CATS=['تأمينات','ضرايب','خطوط مكالمات','إيجار مخزن','إيجار عربيات نقل','بنزين','مشتريات','صيانة عربيات','أخرى'];
+var CATS=['تأمينات','ضرايب','خطوط مكالمات','إيجار مخزن','إيجار عربيات نقل','بنزين','مشتريات','أخرى'];
 var COMPANIES=['Platinum','G-enviro','HOI','Alkan'];
 var ACTIONS=['Rollout HU','Rollout ER','Link swap','Link Re route','Indoor Upgrade','Dismantle'];
 var MTYPES=['زيت وفلتر','تيل أمامي','تيل خلفي','كاوتش','أخري'];
@@ -627,7 +627,8 @@ function viewExpenses(){
   var tot=0;list.forEach(function(x){tot+=+x.amount||0});
   var byCat={};list.forEach(function(x){byCat[x.category]=(byCat[x.category]||0)+(+x.amount||0)});
   h+='<div class="card pad" style="margin-top:10px"><div class="xs muted" style="font-weight:700">مصاريف '+monthLabel(m)+'</div><div class="money" style="font-size:26px;font-weight:800;letter-spacing:-.5px">'+money(tot)+' <span style="font-size:13px;color:var(--muted)">ج.م</span></div></div>';
-  h+='<div class="chips" style="margin-top:12px">'+['all'].concat(CATS).map(function(c){
+  var catsM=CATS.slice();list.forEach(function(x){if(catsM.indexOf(x.category)<0)catsM.push(x.category)});
+  h+='<div class="chips" style="margin-top:12px">'+['all'].concat(catsM).map(function(c){
       var lbl=c==='all'?'الكل':c;
       var v=c==='all'?tot:(byCat[c]||0);
       return '<button class="chip" data-act="exp-cat" data-id="'+c+'" aria-pressed="'+(U.expCat===c)+'">'+esc(lbl)+(v?' · '+money(v):'')+'</button>';
@@ -755,7 +756,8 @@ function openExpense(id){
   var car=x?(x.carId||''):'';
   var body='';
   body+='<label class="f"><span>المبلغ (ج.م)</span><input type="number" inputmode="decimal" id="f_amt" value="'+(x?x.amount:'')+'" placeholder="0" style="font-size:22px;font-weight:800"></label>';
-  body+='<label class="f"><span>التصنيف</span></label><div class="chips" id="catChips" style="flex-wrap:wrap;overflow:visible">'+CATS.map(function(c){return '<button class="chip" data-cat="'+esc(c)+'" aria-pressed="'+(cat===c)+'">'+esc(c)+'</button>'}).join('')+'</div>';
+  var catsF=CATS.slice();if(cat&&catsF.indexOf(cat)<0)catsF.push(cat);
+  body+='<label class="f"><span>التصنيف</span></label><div class="chips" id="catChips" style="flex-wrap:wrap;overflow:visible">'+catsF.map(function(c){return '<button class="chip" data-cat="'+esc(c)+'" aria-pressed="'+(cat===c)+'">'+esc(c)+'</button>'}).join('')+'</div>';
   body+='<div id="fuelBox" style="display:'+(cat==='بنزين'?'block':'none')+'"><label class="f" style="margin-top:12px"><span>البنزين لعربية مين؟</span></label><div class="chips" id="fuelChips">'+
     [['','غير محدد'],['c_9341','عصام · ب ص م 9341'],['c_2895','عبدالغني · ب أ م 2895']].map(function(o){
       return '<button class="chip" data-fuel="'+o[0]+'" aria-pressed="'+(car===o[0]?'true':'false')+'">'+esc(o[1])+'</button>';
