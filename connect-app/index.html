@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 20:55';
+var BUILD='2026-12-25 · 21:05';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -611,6 +611,10 @@ function viewPay(){
 /* ------------------------------------------------------------------ cars */
 function viewCars(){
   var h='<div class="hd"><h2>العربيات</h2><button class="lnk" data-act="add-mnt">+ صيانة</button></div>';
+  h+='<div class="card pad" style="margin-bottom:10px"><div style="font-weight:800;font-size:14px">⚡ إدخال سريع</div>'+
+     '<div class="xs muted" style="margin:3px 0 8px">الزق سطر زي: عصام · تيل أمامي · 50000 · 25/12/2026</div>'+
+     '<div style="display:flex;gap:8px"><input id="q_line" placeholder="عصام · تيل أمامي · 50000" style="flex:1;min-width:0">'+
+     '<button class="btn primary" data-act="quick-parse" style="flex:0 0 auto;padding:0 14px;font-size:13px">راجع</button></div></div>';
   S.cars.forEach(function(c){
     var st=mntStatus(c),cur=carOdo(c),mt=0,ft=0;
     S.maintenance.forEach(function(x){if(x.carId===c.id)mt+=+x.cost||0});
@@ -662,6 +666,90 @@ function viewCars(){
     h+='</div>';
   });
   return h;
+}
+
+/* ---------------------------------------------------- quick maintenance entry */
+var TYPE_ALIAS=[
+  ['زيت وفلتر',['زيت وفلتر','زيت وفلاتر','زيت و فلتر','فلتر زيت','زيت','فلتر','اويل','oil']],
+  ['تيل خلفي',['تيل خلفي','تيل خلفى','فرامل خلفي','فرامل خلفى']],
+  ['تيل أمامي',['تيل امامي','تيل أمامي','تيل امامى','تيل أمامى','فرامل امامي','فرامل','تيل']],
+  ['كاوتش',['كاوتش','اطارات','إطارات','اطار','إطار','كفر','تيوبلس']],
+  ['أخري',['اخري','أخرى','اخرى','تاني','حاجه تانيه']]
+];
+function arDigits(s){return String(s||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)})}
+function qnorm(s){
+  s=arDigits(String(s||''));
+  s=s.replace(/[أإآ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و');
+  s=s.replace(/[.,،؛;:|\/\\\-–—]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+  return s;
+}
+function p2(n){n=String(n);return n.length<2?'0'+n:n}
+function parseQuickLine(raw){
+  var t=arDigits(String(raw||'')),n=qnorm(t);
+  var out={raw:t,carId:'',type:'',km:0,cost:0,date:todayISO()};
+  var reISO=/(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/;
+  var reDMY=/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/;
+  var reDM=/(\d{1,2})[\/\-](\d{1,2})(?![\d\/\-])/;
+  var mISO=t.match(reISO),mDMY=t.match(reDMY),mDM=null;
+  if(mISO){out.date=mISO[1]+'-'+p2(mISO[2])+'-'+p2(mISO[3])}
+  else if(mDMY){var yy=+mDMY[3];if(yy<100)yy+=2000;out.date=yy+'-'+p2(mDMY[2])+'-'+p2(mDMY[1])}
+  else{mDM=t.match(reDM);if(mDM&&+mDM[1]<=31&&+mDM[2]<=12){out.date=todayISO().slice(0,4)+'-'+p2(mDM[2])+'-'+p2(mDM[1])}}
+  var noDate=arDigits(t).replace(reISO,' ').replace(reDMY,' ').replace(reDM,' ');
+  S.cars.forEach(function(c){
+    if(out.carId)return;
+    var dn=qnorm(c.driver||''),cn=qnorm(c.name||''),pl=String(c.plate||'').replace(/\D/g,'');
+    if(dn&&n.indexOf(dn)>=0){out.carId=c.id;return}
+    if(cn&&n.indexOf(cn)>=0){out.carId=c.id;return}
+    if(pl&&n.indexOf(pl)>=0){out.carId=c.id;return}
+  });
+  var pats=[];
+  TYPE_ALIAS.forEach(function(pa){pa[1].forEach(function(pp){pats.push({type:pa[0],p:qnorm(pp)})})});
+  pats.sort(function(a,b){return b.p.length-a.p.length});
+  for(var i=0;i<pats.length;i++){if(pats[i].p&&n.indexOf(pats[i].p)>=0){out.type=pats[i].type;break}}
+  var plateNums=S.cars.map(function(c){return String(c.plate||'').replace(/\D/g,'')});
+  var nums=(noDate.match(/\d{2,7}/g)||[]).filter(function(x){return plateNums.indexOf(x)<0}).map(function(x){return +x});
+  if(nums.length===1){ if(nums[0]>=1000)out.km=nums[0]; else out.cost=nums[0]; }
+  else if(nums.length>=2){
+    if(nums[0]<1000&&nums[1]>=1000){out.cost=nums[0];out.km=nums[1]}
+    else{out.km=nums[0];out.cost=nums[1]}
+  }
+  return out;
+}
+function quickPreview(p){
+  var car=carById(p.carId);
+  if(!car)return '<div class="xs" style="font-weight:700;color:#a3281f">اختار العربية</div>';
+  if(!p.type)return '<div class="xs" style="font-weight:700;color:#a3281f">اختار نوع الصيانة</div>';
+  var iv=MINT[p.type]||0,o='';
+  o+='<div class="xs muted" style="font-weight:700">هيتسجل</div>';
+  o+='<div style="font-weight:800;font-size:14px;margin-top:2px">'+esc(car.name)+' · '+esc(p.type)+'</div>';
+  o+='<div class="xs muted" style="margin-top:2px">'+(p.km?'العداد '+money(p.km)+' كم · ':'من غير عداد · ')+dayLabel(p.date)+(p.cost?' · '+money(p.cost)+' ج.م':'')+'</div>';
+  if(p.km&&iv)o+='<div style="margin-top:6px;font-weight:800;font-size:13px;color:#2f7d5b">الصيانة الجاية عند '+money(p.km+iv)+' كم (بعد '+money(iv)+' كم)</div>';
+  else if(!p.km)o+='<div style="margin-top:6px;font-weight:700;font-size:12.5px;color:#a5761f">من غير عداد — مش هيقدر يحسب الصيانة الجاية للنوع ده</div>';
+  return o;
+}
+function openQuick(p){
+  var ok=!!(p.carId&&p.type);
+  var body='';
+  if(!ok)body+='<div class="notice" style="margin-bottom:10px;background:#fff5e8;border-color:#f0dcc0"><span>🤔</span><div>مش فاهم السطر كويس — عدّل اللي ناقص تحت وهيتمسك.</div></div>';
+  body+='<div class="card pad" style="margin-bottom:10px"><div class="xs muted" style="font-weight:700">السطر</div><div style="font-weight:800;font-size:14px;margin-top:2px">'+esc(p.raw||'')+'</div></div>';
+  body+='<label class="f"><span>العربية</span></label><div class="chips">'+S.cars.map(function(c){return '<button class="chip" data-qcar="'+c.id+'" aria-pressed="'+(p.carId===c.id)+'">'+esc(c.driver||c.name)+' · '+esc(c.plate)+'</button>'}).join('')+'</div>';
+  body+='<label class="f" style="margin-top:10px"><span>النوع</span></label><div class="chips" style="flex-wrap:wrap;overflow:visible">'+MTYPES.map(function(t){return '<button class="chip" data-qtype="'+esc(t)+'" aria-pressed="'+(p.type===t)+'">'+esc(t)+'</button>'}).join('')+'</div>';
+  body+='<div class="two" style="margin-top:10px"><label class="f"><span>العداد (كم)</span><input inputmode="numeric" id="q_km" value="'+(p.km||'')+'"></label><label class="f"><span>التكلفة (ج.م)</span><input inputmode="decimal" id="q_cost" value="'+(p.cost||'')+'"></label></div>';
+  body+=dateField('q_date',p.date,'التاريخ');
+  body+='<div class="card pad" id="q_prev" style="margin-top:10px">'+quickPreview(p)+'</div>';
+  openSheet('إدخال سريع — مراجعة',body,'<button class="btn primary wide" data-act="quick-save">حفظ الصيانة</button>');
+  var sheet=el('sheet');
+  var refresh=function(){
+    p.km=Number((el('q_km')||{}).value)||0;
+    p.cost=Number((el('q_cost')||{}).value)||0;
+    p.date=readDate('q_date')||p.date;
+    var pv=el('q_prev');if(pv)pv.innerHTML=quickPreview(p);
+  };
+  sheet.querySelectorAll('[data-qcar]').forEach(function(b){b.onclick=function(){p.carId=b.getAttribute('data-qcar');sheet.querySelectorAll('[data-qcar]').forEach(function(y){y.setAttribute('aria-pressed',y===b?'true':'false')});refresh()}});
+  sheet.querySelectorAll('[data-qtype]').forEach(function(b){b.onclick=function(){p.type=b.getAttribute('data-qtype');sheet.querySelectorAll('[data-qtype]').forEach(function(y){y.setAttribute('aria-pressed',y===b?'true':'false')});refresh()}});
+  ['q_km','q_cost'].forEach(function(k){var i=el(k);if(i)i.addEventListener('input',refresh)});
+  var dt=el('q_date');if(dt)dt.addEventListener('change',refresh);
+  sheet._quick=function(){refresh();return p};
 }
 
 function openOdo(id){
@@ -1576,6 +1664,23 @@ document.addEventListener('click',function(ev){
     case 'add-mnt-car': openMaint(null,id); break;
     case 'go-cars': U.tab='cars'; render(); break;
     case 'set-odo': closeSheet(); openOdo(id); break;
+    case 'quick-parse': {
+      var line=((el('q_line')||{}).value||'').trim();
+      if(!line){toast('الزق السطر الأول');break}
+      openQuick(parseQuickLine(line));
+      break;
+    }
+    case 'quick-save': {
+      var qp=sh._quick?sh._quick():null;if(!qp)return;
+      if(!qp.carId){toast('اختار العربية');return}
+      if(!qp.type){toast('اختار نوع الصيانة');return}
+      S.maintenance.push({id:uid('m'),carId:qp.carId,types:[qp.type],type:qp.type,date:qp.date||todayISO(),km:+qp.km||0,cost:+qp.cost||0,note:'إدخال سريع',createdAt:Date.now()});
+      var qc=carById(qp.carId);if(qc&&+qp.km>(+qc.odo||0))qc.odo=+qp.km;
+      save();U.month=monthOf(qp.date||todayISO());closeSheet();render();
+      var iv=MINT[qp.type]||0;
+      toast('اتسجلت: '+(qc?qc.driver:qp.type)+' · '+qp.type+(qp.km?' · الجاية عند '+money(qp.km+iv)+' كم':''));
+      break;
+    }
     case 'save-odo': {
       var cc0=carById(id),v0=Number((el('f_odo')||{}).value)||0;
       if(cc0){cc0.odo=v0;save();closeSheet();render();toast('اتحفظ العداد')}
