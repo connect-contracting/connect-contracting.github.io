@@ -228,7 +228,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 20:56 · استيراد من لينك + أيقونة';
+var BUILD='2026-12-25 · 21:10 · تصفير البيانات';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -956,6 +956,50 @@ function openMaint(id,presetCar){
   sheet.querySelectorAll('[data-type]').forEach(function(b){b.onclick=function(){var t=b.getAttribute('data-type'),i=types.indexOf(t);if(i>=0)types.splice(i,1);else types.push(t);b.setAttribute('aria-pressed',i<0?'true':'false');}});
   sheet._collect=function(){var tp=types.slice();return {carId:car,types:tp,type:(tp.length?tp.join(' · '):(x&&x.type?x.type:'')),date:readDate('f_date'),km:Number((el('f_km')||{}).value)||0,cost:Number((el('f_cost')||{}).value)||0,note:((el('f_note')||{}).value||'').trim()}};
 }
+function openResetSheet(step){
+  var body='';
+  if(step===2){
+    body+='<div class="card pad" style="border:1px solid #efd3cf;background:#fdf0ee;margin-bottom:12px"><div style="font-weight:800;color:#a3281f;font-size:14px">ده آخر تأكيد</div><div class="xs" style="margin-top:5px;color:#7a3a34;line-height:1.7">بعد المسح مفيش رجوع غير من النسخة اللي هتتحفظ دلوقتي.</div></div>';
+    body+='<div class="card pad"><div class="xs muted" style="line-height:1.9">هيتحفظ ملف نسخة احتياطية على الجهاز الأول، وبعده يتمسح:<br>• أيام البلانة<br>• المرتبات والبدلات والبونص<br>• صيانة العربيات<br>• المصروفات<br>• الإيداعات</div></div>';
+    body+='<button class="btn wide" data-act="reset-go" style="margin-top:12px;background:#a3281f;border-color:#a3281f;color:#fff;font-weight:800">امسح كل البيانات دلوقتي</button>';
+    body+='<button class="btn wide" data-act="reset-back" style="margin-top:8px">رجوع</button>';
+    openSheet('تصفير البيانات — تأكيد',body,'');
+    return;
+  }
+  body+='<div class="card pad" style="border:1px solid #efd3cf;background:#fdf7f6">'+
+    '<div style="font-weight:800;font-size:15px;color:#a3281f">تصفير البيانات</div>'+
+    '<div class="xs" style="margin:6px 2px 0;color:#7a3a34;line-height:1.9">هيمسح كل حاجة على الجهاز ده:<br>• أيام البلانة<br>• المرتبات والبدلات والبونص<br>• صيانة العربيات<br>• المصروفات<br>• الإيداعات</div>'+
+    '<div class="xs" style="margin:9px 2px 0;color:#2f7d5b;font-weight:700;line-height:1.7">قبل أي مسح، التطبيق بيحفظ نسخة احتياطية تلقائيًا وتقدر ترجعها من «⬆️ استرجاع نسخة».</div>'+
+    '<div class="xs muted" style="margin:9px 2px 0;line-height:1.7">الفريق والعربيات المسجلة والإعدادات ورمز الدخول مش هيتمسحوا. كله على الجهاز — مفيش حاجة بتتمسح من أي مكان تاني.</div></div>';
+  body+='<button class="btn wide" data-act="reset-step2" style="margin-top:12px;background:#a3281f;border-color:#a3281f;color:#fff;font-weight:800">فاهم — كمّل</button>';
+  openSheet('تصفير البيانات',body,'');
+}
+function resetData(){
+  var keep=JSON.parse(JSON.stringify(S.settings||{}));
+  try{autoBackupRun(true)}catch(e){}
+  var payload={app:'connect-app',exportedAt:new Date().toISOString(),beforeReset:true,state:S};
+  var name='connect-backup-before-reset-'+todayISO()+'.json';
+  var blob=new Blob([JSON.stringify(payload,null,1)],{type:'application/json'});
+  var finished=false;
+  function wipe(){
+    if(finished)return; finished=true;
+    var fresh=defaultState();
+    fresh.settings=Object.assign({},fresh.settings,keep);
+    S=fresh;
+    try{localStorage.removeItem(KEY+'_prev')}catch(e){}
+    save();
+    U.tab='home';U.month=thisMonth();U.payOpen=null;U.staffOpen=null;
+    closeSheet();render();
+    try{history.replaceState({k:'tab',tab:'home'},'','#home')}catch(e){}
+    toast('اتصفّر — النسخة اللي قبل التصفير اتحفظت');
+  }
+  var fallback=function(){try{download(blob,name)}catch(e){} wipe()};
+  try{
+    shareFile(blob,name,'application/json','نسخة قبل التصفير','نسخة بيانات كونكت ون قبل التصفير بتاريخ '+dayLabel(todayISO()))
+      .then(function(ok){ if(ok)wipe(); else fallback(); })
+      .catch(fallback);
+  }catch(e){fallback()}
+}
 function openSettings(){
   var body='';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
@@ -970,6 +1014,10 @@ function openSettings(){
   body+='<div class="xs" style="margin-top:6px;font-weight:700;color:#2f4a6b">'+(ad.length?('نسخة تلقائية: '+dayLabel(ad[0].label)+(ad[1]?' · اللي قبلها '+dayLabel(ad[1].label):'')):'مفيش نسخة تلقائية لسه')+'</div>';
   body+='<div class="btnrow" style="margin-top:8px"><button class="btn" data-act="restore-auto">↺ استرجاع النسخة التلقائية</button></div>';
   body+='<div class="xs muted" style="margin-top:6px">التطبيق بيحفظ نسخة تلقائية كل أسبوع على الجهاز (بيحتفظ بآخر نسختين). والنسخة اليدوية ملف JSON بتاريخه، بيتفتح ويتحفظ في Drive أو يتبعت واتساب، وبيسترجع كل حاجة على أي جهاز.</div>';
+  body+='<div class="hr-tiny"></div><div class="card pad" style="border:1px solid #efd3cf;background:#fdf7f6">'+
+    '<div style="font-weight:800;font-size:14px;color:#a3281f">تصفير البيانات</div>'+
+    '<div class="xs" style="margin:5px 2px 10px;color:#7a3a34;line-height:1.7">بيمسح كل الحركات اللي على الجهاز ده: أيام البلانة، المرتبات والبدلات والبونص، صيانة العربيات، المصروفات، والإيداعات. قبل المسح بيحفظ نسخة احتياطية تلقائيًا. الفريق والعربيات المسجلة والإعدادات ورمز الدخول بيفضلوا زي ما هما.</div>'+
+    '<button class="btn wide" data-act="reset-start" style="border-color:#e6c3be;color:#a3281f;font-weight:800">🗑️ تصفير البيانات</button></div>';
   body+='<div class="xs muted" style="margin-top:6px;opacity:.7">نسخة التطبيق: '+BUILD+'</div>';
   var footer='<button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button>';
   openSheet('الإعدادات',body,footer);
@@ -1987,6 +2035,10 @@ document.addEventListener('click',function(ev){
     case 'pin-save': doPinSave(); break;
     case 'pin-done': setUnlocked(true); lockChrome(false); render(); toast('أهلاً يا آيمن'); break;
     case 'restore': restore(); break;
+    case 'reset-start': openResetSheet(1); break;
+    case 'reset-step2': openResetSheet(2); break;
+    case 'reset-back': openResetSheet(1); break;
+    case 'reset-go': resetData(); break;
     case 'trash': closeSheet(); setTimeout(openTrash,60); break;
     case 'restore-item': {
       var t=S.trash.filter(function(z){return z.id===id})[0];
