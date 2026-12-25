@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 15:57';
+var BUILD='2026-12-25 · 15:59';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -1496,8 +1496,7 @@ function applyHash(){var h=(location.hash||'').replace(/^#/,'');var parts=h.spli
  if(['home','days','pay','cars','exp','dep'].indexOf(parts[0])>=0)U.tab=parts[0];
  if(parts[1]&&/^\d{4}-\d{2}$/.test(parts[1])){U.month=parts[1];return true}
  return false}
-(function(){var had=applyHash();
- if(!had){var any=S.workdays.length||S.expenses.length||S.maintenance.length;if(!any&&U.month<'2027-01')U.month='2027-01'}})();
+(function(){applyHash();})();
 window.addEventListener('hashchange',function(){applyHash();if(unlocked())render()});
 try{history.replaceState({k:'home'},'','#'+(U.tab||'home'))}catch(e){}
 boot();
