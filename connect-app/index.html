@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 15:52';
+var BUILD='2026-12-25 · 15:57';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -351,6 +351,21 @@ var S=(function(){
     return s;
   }catch(e){return defaultState()}
 })();
+function reloadFromStorage(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(!raw)return;
+    var st=JSON.parse(raw);
+    if(!st||!st.staff)return;
+    S=st;S.trash=S.trash||[];S.bonuses=S.bonuses||{};S.salaryOverrides=S.salaryOverrides||{};
+    render();
+  }catch(e){}
+}
+window.addEventListener('storage',function(ev){
+  if(ev.key!==KEY)return;
+  reloadFromStorage();
+  toast('البيانات اتحدّثت من تاب تاني');
+});
 function save(){
   try{var prev=localStorage.getItem(KEY);if(prev)localStorage.setItem(KEY+'_prev',prev);
     S.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(S));
@@ -609,7 +624,17 @@ function viewExpenses(){
   h+='<div class="btnrow" style="margin-top:12px"><button class="btn primary wide" data-act="add-exp">+ سجّل مصروف</button></div>';
   var show=list.filter(function(x){return U.expCat==='all'||x.category===U.expCat});
   show.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
-  if(!show.length){h+='<div style="margin-top:12px">'+emptyBox('مفيش مصاريف مسجلة','تأمينات، ضرايب، خطوط، إيجار، بنزين، مشتريات… كلها في مكان واحد.')+'</div>';return h}
+  if(!show.length){
+    var allE=S.expenses.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+    var otherE=allE.length?monthOf(allE[0].date):null;
+    var hintE='';
+    if(otherE&&otherE!==m){
+      var cntE=S.expenses.filter(function(x){return monthOf(x.date)===otherE}).length;
+      hintE='<div class="notice" style="margin-top:10px;background:#fff5e8;border-color:#f0dcc0"><span>ℹ️</span><div>عندك <b>'+cntE+'</b> مصروف في <b>'+monthLabel(otherE)+'</b> مش في الشهر المعروض. <button class="lnk" data-act="jump-month" data-id="'+otherE+'" style="font-size:12.5px;font-weight:800">افتح '+monthLabel(otherE)+'</button></div></div>';
+    }
+    h+='<div style="margin-top:12px">'+emptyBox('مفيش مصاريف مسجلة','تأمينات، ضرايب، خطوط، إيجار، بنزين، مشتريات… كلها في مكان واحد.')+'</div>'+hintE;
+    return h;
+  }
   h+='<div class="hd"><h2>الحركات</h2><span class="xs muted">'+show.length+'</span></div><div class="card">';
   show.forEach(function(x){
     h+='<div class="item" data-act="edit-exp" data-id="'+x.id+'"><div class="av" style="background:#fbe9e7;color:#a8322d">'+esc(x.category.slice(0,2))+'</div><div class="grow"><div class="t">'+esc(x.category)+(x.carId?' · '+(carById(x.carId)||{driver:''}).driver:'')+'</div><div class="d">'+dayLabel(x.date)+(x.note?' · '+esc(x.note):'')+'</div></div><div class="amt exp money">'+money(x.amount)+'</div></div>';
@@ -1172,7 +1197,17 @@ function viewDeposits(){
   });
   h+='</div>';
   h+='<div class="btnrow" style="margin-top:12px"><button class="btn primary wide" data-act="add-dep">+ سجّل إيداع</button></div>';
-  if(!list.length){h+='<div style="margin-top:12px">'+emptyBox('مفيش إيداعات في '+monthLabel(m),'سجّل التحصيلات الواردة من الشركات العامة، وتشوف الوارد مقابل المصروف.')+'</div>';return h}
+  if(!list.length){
+    var allD=S.deposits.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+    var otherM=allD.length?monthOf(allD[0].date):null;
+    var hint='';
+    if(otherM&&otherM!==m){
+      var cnt=S.deposits.filter(function(x){return monthOf(x.date)===otherM}).length;
+      hint='<div class="notice" style="margin-top:10px;background:#fff5e8;border-color:#f0dcc0"><span>ℹ️</span><div>عندك <b>'+cnt+'</b> إيداع في <b>'+monthLabel(otherM)+'</b> مش في الشهر المعروض. <button class="lnk" data-act="jump-month" data-id="'+otherM+'" style="font-size:12.5px;font-weight:800">افتح '+monthLabel(otherM)+'</button></div></div>';
+    }
+    h+='<div style="margin-top:12px">'+emptyBox('مفيش إيداعات في '+monthLabel(m),'سجّل التحصيلات الواردة من الشركات العامة، وتشوف الوارد مقابل المصروف.')+'</div>'+hint;
+    return h;
+  }
   var byCo={};list.forEach(function(x){byCo[x.company]=(byCo[x.company]||0)+(+x.amount||0)});
   h+='<div class="chips" style="margin-top:12px">'+Object.keys(byCo).map(function(c){return '<span class="chip" style="cursor:default">'+esc(c)+' · '+money(byCo[c])+'</span>'}).join('')+'</div>';
   h+='<div class="hd"><h2>الإيداعات</h2><span class="xs muted">'+list.length+'</span></div><div class="card">';
@@ -1280,6 +1315,7 @@ document.addEventListener('click',function(ev){
       save();render();toast('اتنقل '+recs.length+' سجل للسلة');
       break;
     }
+    case 'jump-month': { if(id){U.month=id;render();} break; }
     case 'add-exp': openExpense(); break;
     case 'edit-exp': closeSheet(); openExpense(id); break;
     case 'save-exp': {
