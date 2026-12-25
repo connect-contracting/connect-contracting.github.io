@@ -222,7 +222,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 16:05';
+var BUILD='2026-12-25 · 16:12';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -230,7 +230,7 @@ var COUNTED={work:1,calibration:1};
 var CATS=['تأمينات','ضرايب','خطوط مكالمات','إيجار مخزن','إيجار عربيات نقل','بنزين','مشتريات','صيانة عربيات','أخرى'];
 var COMPANIES=['Platinum','G-enviro','HOI','Alkan'];
 var ACTIONS=['Rollout HU','Rollout ER','Link swap','Link Re route','Indoor Upgrade','Dismantle'];
-var MTYPES=['زيت وفلاتر','إطارات','فرامل','كهرباء','سمكرة','ميكانيكا','غسيل','رخصة','قطع غيار','أخرى'];
+var MTYPES=['زيت وفلتر','تيل أمامي','تيل خلفي','كاوتش','أخري'];
 
 function uid(p){return (p||'x')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function pad(n){return (n<10?'0':'')+n}
@@ -778,19 +778,20 @@ function openExpense(id){
 function openMaint(id,presetCar){
   var x=id?S.maintenance.filter(function(e){return e.id===id})[0]:null;
   var car=x?(x.carId||''):(presetCar||'');
-  var type=x?x.type:MTYPES[0];
+  var types=(x&&x.types&&x.types.length)?x.types.slice():[];
   var body='';
   body+='<label class="f"><span>العربية <b style="color:#a3281f">*</b></span></label><div class="chips">'+S.cars.map(function(c){return '<button class="chip" data-car="'+c.id+'" aria-pressed="'+(car===c.id)+'">'+esc(c.plate)+' · '+esc(c.driver||'')+'</button>'}).join('')+'</div>';
   body+='<div class="xs" id="carHint" style="margin:7px 2px 0;font-weight:700;color:'+(car?'var(--muted)':'#a3281f')+'">'+(car?'':'اختار العربية الأول — الصيانة مش بتتحفظ من غير عربية')+'</div>';
-  body+='<label class="f" style="margin-top:12px"><span>نوع الصيانة</span></label><div class="chips" id="typeChips" style="flex-wrap:wrap;overflow:visible">'+MTYPES.map(function(t){return '<button class="chip" data-type="'+esc(t)+'" aria-pressed="'+(type===t)+'">'+esc(t)+'</button>'}).join('')+'</div>';
+  body+='<label class="f" style="margin-top:12px"><span>نوع الصيانة <b style="color:#a3281f">*</b></span></label><div class="chips" id="typeChips" style="flex-wrap:wrap;overflow:visible">'+MTYPES.map(function(t){return '<button class="chip" data-type="'+esc(t)+'" aria-pressed="'+(types.indexOf(t)>=0)+'">'+esc(t)+'</button>'}).join('')+'</div>';
+  body+='<div class="xs muted" id="typeHint" style="margin:7px 2px 0">تقدر تختار أكتر من نوع'+(x&&x.type&&!types.length?' — النوع القديم: '+esc(x.type):'')+'</div>';
   body+='<div class="two" style="margin-top:12px">'+dateField('f_date',x?x.date:todayISO(),'التاريخ')+'<label class="f"><span>الكيلومترات</span><input type="number" inputmode="numeric" id="f_km" value="'+(x&&x.km?x.km:'')+'" placeholder="اختياري"></label></div>';
   body+='<div class="two"><label class="f"><span>التكلفة (ج.م)</span><input type="number" inputmode="decimal" id="f_cost" value="'+(x?x.cost:'')+'" placeholder="0" style="font-size:20px;font-weight:800"></label><label class="f"><span>ملاحظات</span><input id="f_note" value="'+(x?esc(x.note||''):'')+'" placeholder="الورشة / قطعة الغيار"></label></div>';
   var footer='<button class="btn primary wide" data-act="save-mnt" data-id="'+(id||'')+'">حفظ</button>'+(id?'<button class="btn" data-act="del-mnt" data-id="'+id+'">حذف</button>':'');
   openSheet(id?'تعديل صيانة':'تسجيل صيانة',body,footer);
   var sheet=el('sheet');
   sheet.querySelectorAll('[data-car]').forEach(function(b){b.onclick=function(){car=b.getAttribute('data-car');sheet.querySelectorAll('[data-car]').forEach(function(y){y.setAttribute('aria-pressed',y===b?'true':'false')});var hh=el('carHint');if(hh){hh.textContent='';}};});
-  sheet.querySelectorAll('[data-type]').forEach(function(b){b.onclick=function(){type=b.getAttribute('data-type');sheet.querySelectorAll('[data-type]').forEach(function(y){y.setAttribute('aria-pressed',y===b?'true':'false')})}});
-  sheet._collect=function(){return {carId:car,type:type,date:readDate('f_date'),km:Number((el('f_km')||{}).value)||0,cost:Number((el('f_cost')||{}).value)||0,note:((el('f_note')||{}).value||'').trim()}};
+  sheet.querySelectorAll('[data-type]').forEach(function(b){b.onclick=function(){var t=b.getAttribute('data-type'),i=types.indexOf(t);if(i>=0)types.splice(i,1);else types.push(t);b.setAttribute('aria-pressed',i<0?'true':'false');}});
+  sheet._collect=function(){var tp=types.slice();return {carId:car,types:tp,type:(tp.length?tp.join(' · '):(x&&x.type?x.type:'')),date:readDate('f_date'),km:Number((el('f_km')||{}).value)||0,cost:Number((el('f_cost')||{}).value)||0,note:((el('f_note')||{}).value||'').trim()}};
 }
 function openSettings(){
   var body='';
@@ -1387,9 +1388,10 @@ document.addEventListener('click',function(ev){
     case 'save-mnt': {
       var mt=sh._collect?sh._collect():null;if(!mt)return;
       if(!mt.carId){toast('اختار العربية الأول');return}
+      if(!mt.type){toast('اختار نوع الصيانة');return}
       if(!mt.cost){toast('اكتب التكلفة');return}
-      if(id){var y=S.maintenance.filter(function(z){return z.id===id})[0];if(y){y.carId=mt.carId;y.type=mt.type;y.date=mt.date;y.km=mt.km;y.cost=mt.cost;y.note=mt.note}}
-      else S.maintenance.push({id:uid('m'),carId:mt.carId,type:mt.type,date:mt.date,km:mt.km,cost:mt.cost,note:mt.note,createdAt:Date.now()});
+      if(id){var y=S.maintenance.filter(function(z){return z.id===id})[0];if(y){y.carId=mt.carId;y.types=mt.types;y.type=mt.type;y.date=mt.date;y.km=mt.km;y.cost=mt.cost;y.note=mt.note}}
+      else S.maintenance.push({id:uid('m'),carId:mt.carId,types:mt.types,type:mt.type,date:mt.date,km:mt.km,cost:mt.cost,note:mt.note,createdAt:Date.now()});
       save();U.month=monthOf(mt.date);closeSheet();render();toast('تم الحفظ');
       break;
     }
