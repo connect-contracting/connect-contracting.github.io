@@ -609,6 +609,12 @@ window.VAULT.mountSettings=function(host){
   }
   drawBio();
 };
+/* fingerprint, exposed for the account row in الإعدادات */
+window.VAULT.bioSupported=bioPlatform;
+window.VAULT.bioOn=function(){return !!bioCred()};
+window.VAULT.bioEnable=bioRegister;
+window.VAULT.bioDisable=function(){rawDel(BIOCRED);return true};
+
 function changeFlow(){
   var oldP=prompt('كلمة السر الحالية');if(!oldP)return;
   var newP=prompt('كلمة السر الجديدة (٨ حروف على الأقل)');if(!newP)return;
