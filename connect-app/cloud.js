@@ -253,25 +253,22 @@ function drawBioRow(host){
   var b=host.querySelector('#cBio'),s=host.querySelector('#cBioS');
   if(!b||!s)return;
   var W=window.VAULT;
-  if(!W||!W.bioSupported){b.style.display='none';return}
+  if(!W||!W.bioSupported||!window.PublicKeyCredential||!navigator.credentials){b.style.display='none';return}
   function paint(){s.textContent=W.bioOn()?'مفعّل':'مقفول'}
-  W.bioSupported().then(function(ok){
-    if(!ok){b.style.display='none';return}
-    paint();
-    b.onclick=function(){
-      if(W.bioOn()){
-        if(!confirm('تقفل فتح البصمة؟ كلمة السر هتفضل زي ما هي.'))return;
-        W.bioDisable();paint();return;
-      }
-      s.textContent='بيسجّل…';
-      W.bioEnable().then(function(r){
-        if(r&&r.ok){paint();return}
-        paint();
-        if(r&&r.why==='noplat')alert('الجهاز ده ماعندوش بصمة متاحة للمتصفح');
-        else if(r&&r.why!=='NotAllowedError')alert('البصمة ماتسجلتش — جرّب تاني');
-      });
-    };
-  }).catch(function(){b.style.display='none'});
+  paint();
+  b.onclick=function(){
+    if(W.bioOn()){
+      if(!confirm('تقفل فتح البصمة؟ كلمة السر هتفضل زي ما هي.'))return;
+      W.bioDisable();paint();return;
+    }
+    s.textContent='بيسجّل…';
+    W.bioEnable().then(function(r){
+      if(r&&r.ok){paint();return}
+      paint();
+      if(r&&r.why==='noplat')alert('الجهاز ده ماعندوش بصمة متاحة للمتصفح');
+      else if(r&&r.why!=='NotAllowedError')alert('البصمة ماتسجلاتش — جرّب تاني');
+    });
+  };
 }
 
 /* ------------------------------------------------------- change password --
