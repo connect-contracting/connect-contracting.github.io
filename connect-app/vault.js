@@ -144,6 +144,7 @@ function err(msg){var e=$('vgErr');if(e)e.textContent=msg}
 function startApp(){
   if(started)return;
   started=true;
+  try{localStorage.removeItem('c1_locked')}catch(e){}
   closeGate();
   touch();
   if(typeof window.__APP_MAIN__==='function')window.__APP_MAIN__();
@@ -162,15 +163,20 @@ function startApp(){
 }
 function lockNow(){
   flush();
-  key=null;mem={};started=false;
-  idbDel();
-  showUnlock();
+  /* with a fingerprint enrolled the device key stays (the OS guards it), so the
+     fingerprint can open the app again; without one the password is required */
+  if(!bioCred())idbDel();
+  try{localStorage.setItem('c1_locked','1')}catch(e){}
+  /* reload instead of re-entering the app: the page starts clean, nothing of the
+     data stays in memory and no click handler is registered twice */
+  location.reload();
 }
 
 /* -------------------------------------------------------------- screens */
 function showSetPass(mode,plain){
   var warn='<div class="vg-warn">كلمة السر دي هي المفتاح الوحيد للبيانات. لو نسيتها، البيانات مش هتفتح تاني ومفيش استرجاع من غيرها. احفظها في مكان آمن، ونزّل نسخة احتياطية بعد ما تخلص.</div>';
-  gate('<div class="vg-lab">كلمة السر (٨ حروف على الأقل)</div>'+
+  gate('<input id="vgU2" type="text" autocomplete="username" value="ayman" readonly style="display:none">'+
+    '<div class="vg-lab">كلمة السر (٨ حروف على الأقل)</div>'+
     '<input id="vgP1" type="password" autocomplete="new-password" placeholder="••••••••">'+
     '<div class="vg-lab">تأكيد كلمة السر</div>'+
     '<input id="vgP2" type="password" autocomplete="new-password" placeholder="••••••••">'+
@@ -232,14 +238,82 @@ function showBackupStep(plain){
     startApp();
   };
 }
+/* ------------------------------------------------------- fingerprint */
+var BIOCRED='c1_bio_cred';
+function b64url(buf){return b64(buf).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64url(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return unb64(s)}
+function bioCred(){try{var v=rawGet(BIOCRED);return v?unb64url(v):null}catch(e){return null}}
+function bioPlatform(){
+  if(!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&window.isSecureContext))return Promise.resolve(false);
+  try{
+    if(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+      return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){return false});
+    return Promise.resolve(true);
+  }catch(e){return Promise.resolve(false)}
+}
+function bioRegister(){
+  return bioPlatform().then(function(ok){
+    if(!ok)return {ok:false,why:'noplat'};
+    return navigator.credentials.create({publicKey:{
+      challenge:rnd(32),
+      rp:{id:location.hostname,name:'كونكت ون'},
+      user:{id:rnd(16),name:'ayman',displayName:'أيمن'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',requireResidentKey:false},
+      timeout:60000,attestation:'none'
+    }}).then(function(c){
+      rawSet(BIOCRED,b64url(new Uint8Array(c.rawId)));
+      return {ok:true};
+    }).catch(function(e){return {ok:false,why:(e&&e.name)||'err'}});
+  });
+}
+function bioAssert(){
+  var id=bioCred();
+  if(!id)return Promise.reject(new Error('nocred'));
+  return navigator.credentials.get({publicKey:{
+    challenge:rnd(32),allowCredentials:[{id:id,type:'public-key'}],userVerification:'required',timeout:60000
+  }});
+}
+function openWithStoredKey(){
+  var env=readEnv();
+  return idbGet().then(function(k){
+    if(!k)throw new Error('nokey');
+    return decryptStr(k,env.iv,env.ct).then(function(txt){
+      mem=JSON.parse(txt);key=k;curSalt=env.salt;startApp();
+    });
+  });
+}
+function bioUnlockUI(){
+  err('');
+  var b=$('vgBio');if(b){b.disabled=true;b.textContent='بيتحقق…'}
+  bioAssert().then(function(a){
+    if(!a)throw new Error('noassert');
+    return openWithStoredKey();
+  }).catch(function(e){
+    if(b){b.disabled=false;b.textContent='🖐️ افتح بالبصمة'}
+    if(e&&e.name==='NotAllowedError')return;   /* he cancelled — stay quiet */
+    err('البصمة مامشيتش — استخدم كلمة السر');
+  });
+}
+
 function showUnlock(){
-  gate('<div class="vg-lab">كلمة السر</div>'+
+  gate('<input id="vgU" type="text" autocomplete="username" value="ayman" readonly style="display:none">'+
+    '<button class="vg-btn" id="vgBio" style="display:none">🖐️ افتح بالبصمة</button>'+
+    '<div class="vg-lab">كلمة السر</div>'+
     '<input id="vgP" type="password" autocomplete="current-password" placeholder="••••••••">'+
     '<div class="vg-err" id="vgErr"></div>'+
-    '<button class="vg-btn" id="vgGo">افتح</button>'+
+    '<button class="vg-btn" id="vgGo">افتح بكلمة السر</button>'+
     '<button class="vg-btn ghost" id="vgRestore">⬆️ استرجاع نسخة احتياطية</button>'+
-    '<div class="vg-note">نسيت كلمة السر؟ مفيش طريق تاني لفتح البيانات. النسخة الاحتياطية المشفرة بتفتح بنفس كلمة السر اللي اتعملت بيها.</div>');
+    '<div class="vg-note">البصمة بتفتح المفتاح المحفوظ على الجهاز ده، وهي مش المفتاح نفسه. لو الجهاز اتغيّر أو اتمسحت بياناته، كلمة السر هي اللي تفتح. ونسيت كلمة السر؟ مفيش طريق تاني للبيانات.</div>');
   var i=$('vgP');i.focus();
+  if(bioCred()){
+    bioPlatform().then(function(ok){
+      if(!ok)return;
+      var b=$('vgBio');if(!b)return;
+      b.style.display='';
+      b.onclick=bioUnlockUI;
+    });
+  }
   function go(){
     var p=i.value||'';
     if(!p){err('اكتب كلمة السر');return}
@@ -251,7 +325,7 @@ function showUnlock(){
         return idbPut(k).then(function(){startApp()});
       });
     }).catch(function(){
-      $('vgGo').disabled=false;$('vgGo').textContent='افتح';
+      $('vgGo').disabled=false;$('vgGo').textContent='افتح بكلمة السر';
       err('كلمة السر غلط');
       i.value='';i.focus();
     });
@@ -306,6 +380,7 @@ window.VAULT.mountSettings=function(host){
     '<button class="btn" id="vgChange">🔑 تغيير كلمة السر</button></div>'+
     '<div class="btnrow" style="margin-top:8px"><button class="btn" id="vgBackup">⬇️ نسخة مشفرة</button>'+
     '<button class="btn" id="vgRestore2">⬆️ استرجاع</button></div>'+
+    '<div id="vgBioRow"></div>'+
     '<div class="xs muted" style="margin-top:8px;line-height:1.8">البيانات متشفرة على الجهاز بمفتاح من كلمة سرك. القفل بعد ٣٠ دقيقة بدون استخدام بيسألك كلمة السر تاني.</div>';
   host.querySelector('#vgLock').onclick=function(){lockNow()};
   host.querySelector('#vgChange').onclick=changeFlow;
@@ -320,6 +395,30 @@ window.VAULT.mountSettings=function(host){
     }catch(e){}
   };
   host.querySelector('#vgRestore2').onclick=restoreFlow;
+  var row=host.querySelector('#vgBioRow');
+  function drawBio(){
+    bioPlatform().then(function(ok){
+      if(!ok){row.innerHTML='<div class="xs muted" style="margin-top:8px">البصمة مش متاحة على المتصفح أو الجهاز ده — كلمة السر هي الطريقة.</div>';return}
+      var has=!!bioCred();
+      row.innerHTML='<div class="btnrow" style="margin-top:8px">'+(has
+          ?'<button class="btn" id="vgBioOff">🖐️ إلغاء فتح البصمة</button><button class="btn" id="vgBioOn">🖐️ تسجيل البصمة من جديد</button>'
+          :'<button class="btn" id="vgBioOn">🖐️ تشغيل فتح البصمة</button>')+'</div>'+
+        '<div class="xs muted" style="margin-top:6px;line-height:1.8">البصمة بتفتح المفتاح المحفوظ على الجهاز ده بس، ومش المفتاح نفسه.</div>';
+      var on=row.querySelector('#vgBioOn'),off=row.querySelector('#vgBioOff');
+      if(on)on.onclick=function(){
+        on.disabled=true;
+        bioRegister().then(function(r){
+          if(r.ok){alert('تم تشغيل فتح البصمة على الجهاز ده');drawBio();return}
+          on.disabled=false;
+          if(r.why==='NotAllowedError')return;
+          if(r.why==='noplat')alert('الجهاز ده ماعندوش بصمة متاحة للمتصفح');
+          else alert('البصمة ماتسجلتش — جرّب تاني');
+        });
+      };
+      if(off)off.onclick=function(){rawDel(BIOCRED);alert('اتلغى فتح البصمة. كلمة السر زي ما هي.');drawBio();};
+    });
+  }
+  drawBio();
 };
 function changeFlow(){
   var oldP=prompt('كلمة السر الحالية');if(!oldP)return;
@@ -361,8 +460,9 @@ function boot(){
   var env=readEnv();
   if(env){
     var last=+(rawGet(LASTMARK)||0);
+    var wasLocked=rawGet('c1_locked')==='1';
     idbGet().then(function(k){
-      if(k&&last&&Date.now()-last<IDLE_MS){
+      if(k&&!wasLocked&&last&&Date.now()-last<IDLE_MS&&!bioCred()){
         return decryptStr(k,env.iv,env.ct).then(function(txt){
           mem=JSON.parse(txt);key=k;curSalt=env.salt;startApp();
         }).catch(function(){return idbDel().then(showUnlock)});
