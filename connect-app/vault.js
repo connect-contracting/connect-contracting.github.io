@@ -131,6 +131,8 @@ window.VAULT={
   salt:function(){return curSalt},
   setSalt:function(v){curSalt=v},
   restoreFlow:function(){restoreFlow()},
+  signOutLocal:function(){idbDel();try{localStorage.setItem('c1_locked','1')}catch(e){}location.reload()},
+  localPasswordScreen:function(){var env=readEnv();if(env)showUnlock();else showSetPass('new',plaintextSnapshot())},
   isOpen:function(){return !!key},
   start:function(){startApp()},
   /* open the store with a password against a given salt (the account's, normally) */
@@ -250,7 +252,7 @@ function startApp(){
     try{
       if(!key)return;
       var last=+(rawGet(LASTMARK)||0);
-      if(last&&Date.now()-last>IDLE_MS)lockNow();
+      if(last&&Date.now()-last>IDLE_MS&&!(window.CLOUD&&window.CLOUD.currentUser&&window.CLOUD.currentUser()))lockNow();
     }catch(e){}
   },30000);
   ['click','keydown','touchstart'].forEach(function(ev){
@@ -317,6 +319,7 @@ function showSetPass(mode,plain){
           var ok=JSON.stringify(back)===JSON.stringify(mem);
           if(!ok)throw new Error('roundtrip');
           return idbPut(k).then(function(){
+            if(mode!=='reset'){startApp();return}
             if(mode==='reset'){
               var back=_rcCode?setRecovery(k,_rcCode):Promise.resolve(false);
               return back.then(function(){_rcCode=null;startApp()});
@@ -324,12 +327,9 @@ function showSetPass(mode,plain){
             var env=readEnv();
             if(env&&!env.rk){
               var code=newRecoveryCode();
-              return setRecovery(k,code).then(function(){showRecoveryScreen(code,function(){
-                if(mode==='migrate')showBackupStep(plain); else startApp();
-              })});
+              return setRecovery(k,code).then(function(){startApp()});
             }
-            if(mode==='migrate')showBackupStep(plain);
-            else startApp();
+            startApp();
           });
         });
       });
@@ -677,6 +677,14 @@ function boot(){
   }
   var plain=plaintextSnapshot();
   var hasData=plain.some(function(p){return p.k==='connect_ops_v1'});
+  if(window.CLOUD&&window.CLOUD.front){
+    /* one screen at the front: sign in or create an account */
+    window.CLOUD.front(function(user,pw){
+      if(!user){return}
+      window.CLOUD.afterSignIn(user,pw);
+    });
+    return;
+  }
   showSetPass(hasData?'migrate':'new',plain);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
