@@ -94,6 +94,38 @@ function touch(){
 
 /* ------------------------------------------------------------- the api */
 window.VAULT={
+  /* --- hooks used by the account/sync layer (cloud.js) --- */
+  salt:function(){return curSalt},
+  state:function(){
+    var raw=mem['connect_ops_v1'];
+    return raw?JSON.parse(raw):{};
+  },
+  save:function(){
+    /* rewrite the app store after a merge: the app re-reads it on next render */
+    dirty=true;flush();
+    try{if(window.__APP_RELOAD__)window.__APP_RELOAD__()}catch(e){}
+  },
+  encryptMany:function(list){
+    if(!key)return Promise.reject(new Error('locked'));
+    return Promise.all(list.map(function(o){return encryptStr(key,JSON.stringify(o)).then(function(e){return e.iv+'|'+e.ct})}));
+  },
+  decryptMany:function(list){
+    if(!key)return Promise.reject(new Error('locked'));
+    return Promise.all(list.map(function(c){
+      var p=String(c||'').split('|');
+      return decryptStr(key,p[0],p[1]).then(function(t){return JSON.parse(t)});
+    }));
+  },
+  merge:function(remote){
+    var M=window.SYNCMERGE;
+    if(!M)return false;
+    var local={state:window.VAULT.state(),del:(window.VAULT.state().__del||{})};
+    var out=M.mergeSnapshots(local,remote);
+    out.state.__del=out.del||local.del||{};
+    mem['connect_ops_v1']=JSON.stringify(out.state);
+    dirty=true;
+    return true;
+  },
   get:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null},
   set:function(k,v){mem[k]=String(v);dirty=true;clearTimeout(window.__vq);window.__vq=setTimeout(flush,120)},
   del:function(k){delete mem[k];dirty=true;clearTimeout(window.__vq);window.__vq=setTimeout(flush,120)},
