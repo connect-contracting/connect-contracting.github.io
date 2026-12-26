@@ -23,6 +23,7 @@ var SDK='https://www.gstatic.com/firebasejs/10.14.1/';
 var A=null,F=null,fb=null,ready=null,unsub=null,syncing=false,lastPull=0;
 var V=null;   /* vault api, set by the app */
 
+function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
 function b64u(buf){var a=new Uint8Array(buf),s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 
 function load(){
