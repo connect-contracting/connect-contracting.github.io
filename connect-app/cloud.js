@@ -320,6 +320,14 @@ var CLOUD={
       });
     }).catch(function(e){syncing=false;return {ok:false,err:(e&&e.code)||'err'}});
   },
+  accountSalt:function(){
+    return load().then(function(){
+      var u=A.currentUser;if(!u)return null;
+      return fb.db.getDoc(accRef(u.uid)).then(function(snap){
+        return snap.exists()?(snap.data().salt||null):null;
+      });
+    });
+  },
   devices:listDevices,
   removeDevice:removeDevice,
   deviceName:deviceName
