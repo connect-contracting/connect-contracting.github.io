@@ -141,6 +141,7 @@ window.VAULT={
 
 /* --------------------------------------------------------------- the UI */
 var S={}; /* ui state */
+var _acctSalt=null;   /* salt of the account, when this device joins an existing one */
 function css(){
   if(document.getElementById('vcss'))return;
   var st=document.createElement('style');st.id='vcss';
@@ -215,16 +216,30 @@ function showSetPass(mode,plain){
     warn+
     '<div class="vg-err" id="vgErr"></div>'+
     '<button class="vg-btn" id="vgGo">'+(mode==='migrate'?'شفّر البيانات وافتح':'حفظ وافتح التطبيق')+'</button>'+
+    (mode==='new'&&window.CLOUD?'<button class="vg-btn ghost" id="vgAcc">👤 عندي حساب — ادخل بيه الأول</button>':'')+
     '<div class="vg-note">التشفير بيحصل على جهازك: PBKDF2-SHA256 بعدد ٢٥٠ ألف تكرار، ومفتاح AES-256-GCM. كلمة السر مش بتتبعت لأي مكان.</div>');
   $('vgP1').focus();
+  if($('vgAcc'))$('vgAcc').onclick=function(){
+    err('');
+    window.CLOUD.signIn(function(user){
+      if(!user)return;
+      window.CLOUD.accountSalt().then(function(salt){
+        if(!salt){err('الحساب ده لسه ما اتظبطش على جهاز تاني — كمّل بكلمة سر جديدة');return}
+        _acctSalt=salt;
+        err('');
+        var n=$('vgNote');if(n)n.textContent='الحساب موجود. اكتب كلمة سر التشفير بتاعة الحساب — هي نفسها اللي بتفتح بياناتك على الأجهزة التانية.';
+        $('vgP1').focus();
+      });
+    });
+  };
   $('vgGo').onclick=function(){
     var p1=$('vgP1').value||'',p2=$('vgP2').value||'';
     if(p1.length<8){err('كلمة السر لازم ٨ حروف على الأقل');return}
     if(p1!==p2){err('الكلمتين مش زي بعض');return}
     err('');
     $('vgGo').disabled=true;$('vgGo').textContent='بيشفّر…';
-    var salt=rnd(16);
-    curSalt=b64(salt);
+    var salt=_acctSalt?unb64(_acctSalt):rnd(16);
+    curSalt=_acctSalt||b64(salt);
     deriveKey(p1,salt).then(function(k){
       key=k;
       if(mode==='migrate'){
