@@ -198,6 +198,22 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 .hr-tiny{height:1px;background:var(--line2);margin:12px 0}
 .center{text-align:center}
 .hide{display:none!important}
+/* chooser: one screen after sign-in, pick the section */
+.choose{position:fixed;inset:0;z-index:65;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:26px 20px;background:var(--bg);overflow:auto}
+.choose.on{display:flex}
+.choose-brand{display:flex;flex-direction:column;align-items:center;gap:5px}
+.choose-brand img{width:56px;height:56px;border-radius:15px;box-shadow:0 8px 20px rgba(13,28,46,.16)}
+.choose-brand b{font-size:19px;font-weight:800;color:var(--ink)}
+.choose-brand span{font-size:11px;color:var(--ink2);letter-spacing:.5px}
+.choose-h{font-size:13.5px;font-weight:700;color:var(--ink2);margin:6px 0 2px}
+.choose-cards{width:100%;max-width:430px;display:grid;gap:12px;margin-top:2px}
+.choose-card{display:flex;align-items:center;gap:14px;width:100%;text-align:right;padding:16px 15px;border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);cursor:pointer;font-family:inherit}
+.choose-card:active{transform:scale(.99)}
+.choose-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;background:var(--navy);color:#fff}
+.choose-card.alt .choose-ic{background:var(--gold-l);color:var(--gold)}
+.choose-t{display:block;font-size:16.5px;font-weight:800;color:var(--ink);line-height:1.2}
+.choose-d{display:block;font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.4}
+.choose-foot{font-size:11.5px;color:var(--ink2);opacity:.7;margin-top:14px;text-align:center}
 @media (min-width:700px){
   .stats{grid-template-columns:repeat(4,1fr)}
   .stat.hero{grid-column:1/-1}
@@ -205,6 +221,24 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 </style>
 </head>
 <body>
+<div class="choose" id="choose" aria-hidden="true">
+  <div class="choose-brand">
+    <img src="https://www.connect-cont.com/logo-icon-180.png" alt="">
+    <b>كونكت ون</b><span>Consider it done</span>
+  </div>
+  <div class="choose-h">تدخل على إيه؟</div>
+  <div class="choose-cards">
+    <button class="choose-card" id="chAdmin" type="button">
+      <span class="choose-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-4 7 4v13"/><path d="M9 21v-5h6v5"/></svg></span>
+      <span><span class="choose-t">الإدارة</span><span class="choose-d">البلانات، المرتبات، المصروفات والعربيات</span></span>
+    </button>
+    <button class="choose-card alt" id="chTracker" type="button">
+      <span class="choose-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9"/><path d="M4 12h6"/><path d="M4 18h9"/><circle cx="17" cy="6" r="2"/><circle cx="14" cy="18" r="2"/></svg></span>
+      <span><span class="choose-t">التراكر</span><span class="choose-d">حالة اللينكات والشغل على المواقع</span></span>
+    </button>
+  </div>
+  <div class="choose-foot">حسابك واحد للاتنين</div>
+</div>
 <header class="top">
   <div class="top-in">
     <div class="brand">
@@ -212,6 +246,9 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
       <div><b>كونكت ون</b><span>Consider it done</span></div>
     </div>
     <div class="top-sp"></div>
+    <button class="iconbtn" id="btnSections" aria-label="الأقسام">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+    </button>
     <button class="iconbtn" id="btnSettings" aria-label="الإعدادات">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.36.4.66.73.86"/></svg>
     </button>
@@ -233,8 +270,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2026-12-26 · 06:40 · دخول بحساب';
-window.__VER__='20261226-0640';
+window.__BUILD__='2026-12-26 · 06:48 · الأقسام';
+window.__VER__='20261226-0648';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -250,7 +287,7 @@ window.__VER__='20261226-0640';
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2026-12-26 · 06:40 · دخول بحساب');
+var BUILD=(window.__BUILD__||'2026-12-26 · 06:48 · الأقسام');
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -2234,6 +2271,18 @@ PENDING_IMPORT=readImportPayload();
 if(PENDING_IMPORT&&PENDING_IMPORT.items&&PENDING_IMPORT.items.length)cleanImportURL();
 try{history.replaceState({k:'home'},'','#'+(U.tab||'home'))}catch(e){}
 render();
+/* one chooser per app open: pick التراكر or الإدارة, and come back with one tap */
+(function(){
+  var c=document.getElementById('choose');
+  if(!c)return;
+  function show(){c.classList.add('on');c.setAttribute('aria-hidden','false');window.scrollTo(0,0)}
+  function hide(){c.classList.remove('on');c.setAttribute('aria-hidden','true')}
+  var a=document.getElementById('chAdmin');if(a)a.onclick=hide;
+  var t=document.getElementById('chTracker');
+  if(t)t.onclick=function(){window.open('https://www.connect-cont.com/connect-tracker/owner.html','_blank','noopener')};
+  var s2=document.getElementById('btnSections');if(s2)s2.onclick=show;
+  show();
+})();
   window.__APP_RELOAD__=function(){try{reloadFromStorage()}catch(e){}};
   try{
     if(window.CLOUD){
