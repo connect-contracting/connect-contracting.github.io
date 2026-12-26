@@ -136,6 +136,14 @@ window.VAULT={
   isOpen:function(){return !!key},
   start:function(){startApp()},
   /* open the store with a password against a given salt (the account's, normally) */
+  /* does this password open the store on this device? (no side effects) */
+  checkPassword:function(pw){
+    var env=readEnv();
+    if(!env)return Promise.resolve(false);
+    return deriveKey(pw,unb64(env.salt)).then(function(k){
+      return decryptStr(k,env.iv,env.ct).then(function(){return true},function(){return false});
+    }).catch(function(){return false});
+  },
   openWithPassword:function(pw,saltB64){
     if(saltB64)curSalt=saltB64;
     return deriveKey(pw,unb64(curSalt)).then(function(k){
