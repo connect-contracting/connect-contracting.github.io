@@ -487,8 +487,10 @@ function changeFlow(){
   deriveKey(oldP,unb64(env.salt)).then(function(k){
     return decryptStr(k,env.iv,env.ct).then(function(txt){
       var data=JSON.parse(txt);
-      var salt=rnd(16),s64=b64(salt);
-      return deriveKey(newP,salt).then(function(k2){
+      /* keep the same salt: with an account, every device derives from the same
+         salt, so a new password still opens the same data everywhere */
+      var s64=curSalt||b64(rnd(16));
+      return deriveKey(newP,unb64(s64)).then(function(k2){
         var plain=JSON.stringify(data);
         return encryptStr(k2,plain).then(function(e){
           /* read it back with the new key before anything is replaced */
