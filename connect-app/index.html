@@ -229,6 +229,20 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <div class="sheet" id="sheet" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
 
+<script>
+/* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
+   newer published build reloads this page once onto a fresh URL. Bump both values
+   here and version.json on every deploy. */
+window.__BUILD__='2026-12-26 · 06:40 · دخول بحساب';
+window.__VER__='20261226-0640';
+(function(){try{
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
+    .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
+      var k='c1_ver_try';if(sessionStorage.getItem(k)===v)return;sessionStorage.setItem(k,v);
+      location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+    }).catch(function(){});
+}catch(e){}})();
+</script>
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=8"></script>
 <script src="cloud.js?v=10"></script>
@@ -236,17 +250,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-26 · 06:36 · دخول بحساب';
-var VER='20261226-0636';   /* same value as version.json; bump both on every deploy */
-/* stale-HTML guard: the host caches index.html, so if a newer build is published
-   this page reloads itself once onto a fresh URL instead of staying old */
-(function(){try{
-  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
-    .then(function(j){var v=j&&j.v;if(!v||v===VER)return;
-      var k='c1_ver_try';if(sessionStorage.getItem(k)===v)return;sessionStorage.setItem(k,v);
-      location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
-    }).catch(function(){});
-}catch(e){}})();
+var BUILD=(window.__BUILD__||'2026-12-26 · 06:40 · دخول بحساب');
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
