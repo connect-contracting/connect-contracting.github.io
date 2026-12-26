@@ -140,7 +140,7 @@ window.VAULT={
     if(saltB64)curSalt=saltB64;
     return deriveKey(pw,unb64(curSalt)).then(function(k){
       var env=readEnv();
-      if(!env){key=k;mem={};return {ok:true,fresh:true}};
+      if(!env){key=k;mem={};return idbPut(k).then(function(){return {ok:true,fresh:true}})};
       return decryptStr(k,env.iv,env.ct).then(function(txt){
         mem=JSON.parse(txt);key=k;
         return idbPut(k).then(function(){return {ok:true}});
