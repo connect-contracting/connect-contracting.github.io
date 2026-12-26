@@ -248,6 +248,32 @@ function fmt(ts){try{var d=new Date(ts);return d.toLocaleString('ar-EG',{day:'nu
 function lastSync(v){try{localStorage.setItem('c1_last_sync',String(v||Date.now()))}catch(e){}}
 function lastSyncAt(){try{return +(localStorage.getItem('c1_last_sync')||0)}catch(e){return 0}}
 
+/* fingerprint: one line in the account row, on or off */
+function drawBioRow(host){
+  var b=host.querySelector('#cBio'),s=host.querySelector('#cBioS');
+  if(!b||!s)return;
+  var W=window.VAULT;
+  if(!W||!W.bioSupported){b.style.display='none';return}
+  function paint(){s.textContent=W.bioOn()?'مفعّل':'مقفول'}
+  W.bioSupported().then(function(ok){
+    if(!ok){b.style.display='none';return}
+    paint();
+    b.onclick=function(){
+      if(W.bioOn()){
+        if(!confirm('تقفل فتح البصمة؟ كلمة السر هتفضل زي ما هي.'))return;
+        W.bioDisable();paint();return;
+      }
+      s.textContent='بيسجّل…';
+      W.bioEnable().then(function(r){
+        if(r&&r.ok){paint();return}
+        paint();
+        if(r&&r.why==='noplat')alert('الجهاز ده ماعندوش بصمة متاحة للمتصفح');
+        else if(r&&r.why!=='NotAllowedError')alert('البصمة ماتسجلتش — جرّب تاني');
+      });
+    };
+  }).catch(function(){b.style.display='none'});
+}
+
 /* ------------------------------------------------------- change password --
    One flow: the current password is checked against the store, the store is
    re-encrypted under the new one (with a read-back inside rekey), every synced
@@ -318,10 +344,14 @@ function mountSettings(host,after){
     if(!u){host.innerHTML='';return}
     host.innerHTML='<div class="row" style="gap:8px;align-items:flex-start">'+
       '<div class="grow"><div class="xs" style="font-weight:700">'+u.email+'</div>'+
-      '<button id="cPass" style="margin-top:5px;padding:0;border:0;background:none;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--ink2);text-decoration:underline;cursor:pointer">تغيير كلمة السر</button></div>'+
+      '<div style="margin-top:5px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">'+
+      '<button id="cPass" style="padding:0;border:0;background:none;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--ink2);text-decoration:underline;cursor:pointer">تغيير كلمة السر</button>'+
+      '<button id="cBio" style="padding:0;border:0;background:none;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--ink2);text-decoration:underline;cursor:pointer">فتح بالبصمة: <span id="cBioS">…</span></button>'+
+      '</div></div>'+
       '<button class="btn" id="cOut" style="padding:8px 14px;font-size:12.5px">خروج</button></div>';
     var cp=host.querySelector('#cPass');
     if(cp)cp.onclick=passwordSheet;
+    drawBioRow(host);
     host.querySelector('#cOut').onclick=function(){
       if(!confirm('خروج من الحساب؟ البيانات على الجهاز زي ما هي، وهتحتاج تدخل تاني.'))return;
       CLOUD.signOut().then(function(){
