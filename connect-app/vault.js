@@ -384,15 +384,26 @@ function restoreFlow(){
       deriveKey(p,unb64(env.salt)).then(function(k){
         return decryptStr(k,env.iv,env.ct).then(function(txt){
           var back=JSON.parse(txt);
-          if(!back||!back.connect_ops_v1)throw new Error('bad');
-          mem=back;key=k;curSalt=env.salt;
+          var restored=back&&back.connect_ops_v1?JSON.parse(back.connect_ops_v1):null;
+          if(!restored||!restored.staff)throw new Error('bad');
+          /* merge into whatever is here now, keyed by each record's own id:
+             restoring the same file twice adds nothing */
+          var cur=mem['connect_ops_v1']?JSON.parse(mem['connect_ops_v1']):{};
+          var M=window.SYNCMERGE;
+          if(M){
+            var out=M.mergeSnapshots({state:cur,del:cur.__del||{}},{state:restored,del:restored.__del||{}});
+            out.state.__del=out.del||{};
+            mem['connect_ops_v1']=JSON.stringify(out.state);
+          }else{
+            mem['connect_ops_v1']=JSON.stringify(restored);
+          }
+          dirty=true;
           return writeEnv().then(function(){
-            return idbPut(k).then(function(){
-              var salt2=rnd(16);curSalt=b64(salt2);
-              return deriveKey(p,salt2).then(function(k2){key=k2;return writeEnv()}).then(function(){
-                return idbPut(key).then(function(){location.reload()});
-              });
-            });
+            alert('تم الاسترجاع. البيانات القديمة اللي على الجهاز اتدمجت مع النسخة، مش اتمسحت.');
+            if(window.CLOUD&&window.CLOUD.currentUser&&window.CLOUD.currentUser()){
+              try{window.CLOUD.sync(window.CLOUD.currentUser()).catch(function(){})}catch(e){}
+            }
+            location.reload();
           });
         });
       }).catch(function(){alert('كلمة السر غلط أو الملف تالف')});
@@ -463,10 +474,15 @@ function changeFlow(){
       var data=JSON.parse(txt);
       var salt=rnd(16),s64=b64(salt);
       return deriveKey(newP,salt).then(function(k2){
-        return encryptStr(k2,JSON.stringify(data)).then(function(e){
-          rawSet(ENCKEY,JSON.stringify({v:2,iter:ITER,salt:s64,iv:e.iv,ct:e.ct}));
-          key=k2;curSalt=s64;mem=data;
-          return idbPut(k2).then(function(){alert('تم تغيير كلمة السر. النسخ الاحتياطية القديمة بتفتح بكلمة السر القديمة.')});
+        var plain=JSON.stringify(data);
+        return encryptStr(k2,plain).then(function(e){
+          /* read it back with the new key before anything is replaced */
+          return decryptStr(k2,e.iv,e.ct).then(function(back){
+            if(back!==plain)throw new Error('readback');
+            rawSet(ENCKEY,JSON.stringify({v:2,iter:ITER,salt:s64,iv:e.iv,ct:e.ct}));
+            key=k2;curSalt=s64;mem=data;
+            return idbPut(k2).then(function(){alert('تم تغيير كلمة السر. النسخ الاحتياطية القديمة بتفتح بكلمة السر القديمة.')});
+          });
         });
       });
     });
