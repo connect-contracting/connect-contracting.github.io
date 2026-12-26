@@ -1,24 +1,22 @@
 /* المخزن ومسافة الطريق — سطر واحد في الإعدادات، وسطر واحد على السايت.
-   المسافة مسافة طريق من OpenStreetMap/OSRM (مش خط مستقيم). لو مفيش موقع
-   للسايت مفيش أي رقم، ومفيش تخمين. */
+   المخزن محفوظ مرة واحدة هنا، ولكل سايت موقع اختياري (لينك مابس أو إحداثيات).
+   المسافة مسافة طريق من OSRM (OpenStreetMap) — مش خط مستقيم.
+   لو السايت ملوش موقع، مفيش رقم ومفيش تخمين. */
 (function () {
   'use strict';
   var WH = { lat: 30.912605, lng: 30.575929, label: 'محطة صفط الملوك، البحيرة' };
   var OSRM = 'https://router.project-osrm.org/route/v1/driving/';
+  var KEY = 'ct_wh_v1';
 
-  function st() { return window.S; }
-  function wh() {
-    try {
-      var s = st();
-      if (!s.settings) s.settings = {};
-      if (!s.settings.warehouse) s.settings.warehouse = WH;
-      if (!s.siteLocs) s.siteLocs = {};
-      return s.settings.warehouse;
-    } catch (e) { return WH; }
+  function store() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch (e) { return {}; }
   }
-  function saveIt() { try { save(); } catch (e) {} }
+  function put(obj) { try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {} }
+  function locs() { var s = store(); if (!s.locs) { s.locs = {}; put(s); } return s.locs; }
+  function saveLoc(site, rec) { var s = store(); if (!s.locs) s.locs = {}; s.locs[site] = rec; put(s); }
+
   function maps(lat, lng) { return 'https://maps.google.com/?q=' + lat + ',' + lng; }
-  function km(m) { return m / 1000; }
   function fmt(k) { if (k == null || !isFinite(k)) return ''; return (k < 10 ? k.toFixed(1) : String(Math.round(k))) + ' كم'; }
 
   function parseLoc(text) {
@@ -32,43 +30,33 @@
   }
 
   function roadKm(loc, done) {
-    var w = wh();
-    var url = OSRM + w.lng + ',' + w.lat + ';' + loc.lng + ',' + loc.lat + '?overview=false';
+    var url = OSRM + WH.lng + ',' + WH.lat + ';' + loc.lng + ',' + loc.lat + '?overview=false';
     fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var d = j && j.routes && j.routes[0] && j.routes[0].distance;
-      done(d == null ? null : km(d));
+      done(d == null ? null : d / 1000);
     }).catch(function () { done(null); });
   }
 
-  function siteOf(id) {
-    try {
-      var w = st().workdays.filter(function (x) { return x.id === id; })[0];
-      return w ? (w.site || '') : '';
-    } catch (e) { return ''; }
-  }
-
-  /* السطر اللي في الإعدادات */
+  /* سطر المخزن في الإعدادات */
   function settingsLine() {
     var sheet = document.getElementById('sheet');
     if (!sheet || sheet.querySelector('#whLine')) return;
     var body = sheet.querySelector('.sheet-b');
     var head = sheet.querySelector('.sheet-h b');
     if (!body || !head || (head.textContent || '').indexOf('الإعدادات') < 0) return;
-    var w = wh();
     var div = document.createElement('div');
     div.id = 'whLine';
     div.className = 'card pad';
     div.style.cssText = 'margin-bottom:12px;padding:12px 14px';
     div.innerHTML = '<div class="row" style="gap:10px;align-items:center;justify-content:space-between">' +
-      '<div><div class="t" style="font-weight:800;font-size:13.5px">🏭 المخزن</div>' +
-      '<div class="d" style="font-size:12px;color:var(--muted)">' + w.label + ' · ' + w.lat + ', ' + w.lng + '</div></div>' +
-      '<a class="btn" style="padding:8px 12px;font-size:12.5px;text-decoration:none" target="_blank" rel="noopener" href="' + maps(w.lat, w.lng) + '">الخريطة</a>' +
+      '<div><div class="t" style="font-weight:800;font-size:13.5px">\uD83C\uDFED المخزن</div>' +
+      '<div class="d" style="font-size:12px;color:var(--muted)">' + WH.label + ' \u00B7 ' + WH.lat + ', ' + WH.lng + '</div></div>' +
+      '<a class="btn" style="padding:8px 12px;font-size:12.5px;text-decoration:none" target="_blank" rel="noopener" href="' + maps(WH.lat, WH.lng) + '">الخريطة</a>' +
       '</div>';
-    var first = body.firstChild;
-    if (first) body.insertBefore(div, first); else body.appendChild(div);
+    body.insertBefore(div, body.firstChild || null);
   }
 
-  /* سطر الموقع + المسافة جوه شيت يوم العمل */
+  /* حقل الموقع + المسافة جوه شيت يوم العمل */
   function workSheetLine() {
     var sheet = document.getElementById('sheet');
     if (!sheet || sheet.querySelector('#f_loc')) return;
@@ -77,7 +65,7 @@
     var wrap = document.createElement('div');
     wrap.id = 'locWrap';
     wrap.innerHTML = '<label class="f"><span>الموقع (اختياري)</span>' +
-      '<input id="f_loc" placeholder="الصق لينك جوجل مابس أو 30.9126,30.5759" inputmode="text"></label>' +
+      '<input id="f_loc" placeholder="الصق لينك جوجل مابس أو 30.9126,30.5759"></label>' +
       '<div class="xs" id="locDist" style="margin:-4px 2px 10px;font-weight:700"></div>';
     var label = input.closest('label');
     if (label && label.parentNode) label.parentNode.insertBefore(wrap, label.nextSibling);
@@ -86,10 +74,10 @@
     var locIn = sheet.querySelector('#f_loc');
     var out = sheet.querySelector('#locDist');
     var siteNow = function () { var el = sheet.querySelector('#f_site'); return el ? (el.value || '').trim() : ''; };
-    var cached = st().siteLocs[siteNow()];
-    if (cached) {
-      locIn.value = cached.lat + ',' + cached.lng;
-      out.textContent = cached.km != null ? 'المسافة من المخزن: ' + fmt(cached.km) : '';
+    var known = locs()[siteNow()];
+    if (known) {
+      locIn.value = known.lat + ',' + known.lng;
+      if (known.km != null) out.textContent = 'المسافة من المخزن: ' + fmt(known.km);
     }
     locIn.addEventListener('change', function () {
       var site = siteNow();
@@ -101,10 +89,9 @@
       }
       out.style.color = 'var(--muted)';
       out.textContent = 'بحسب المسافة…';
-      var s = st();
-      if (site) { s.siteLocs[site] = { lat: loc.lat, lng: loc.lng, km: null }; saveIt(); }
+      if (site) saveLoc(site, { lat: loc.lat, lng: loc.lng, km: null });
       roadKm(loc, function (k) {
-        if (site && k != null) { s.siteLocs[site] = { lat: loc.lat, lng: loc.lng, km: k }; saveIt(); }
+        if (site && k != null) saveLoc(site, { lat: loc.lat, lng: loc.lng, km: k });
         out.style.color = k == null ? '#c0392b' : 'var(--muted)';
         out.textContent = k == null ? 'مش قادر أحسب المسافة دلوقتي' : 'المسافة من المخزن: ' + fmt(k);
         decorate();
@@ -114,30 +101,27 @@
 
   /* المسافة على سطر كل يوم في القايمة */
   function listDistances() {
-    var s = st();
+    var map = locs();
     var items = document.querySelectorAll('[data-act="edit-day"]');
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
-      var id = it.getAttribute('data-id');
-      var site = siteOf(id);
-      if (!site) continue;
-      var c = s.siteLocs[site];
       var d = it.querySelector('.d');
       if (!d) continue;
+      var txt = (d.textContent || '').replace(/\s*·\s*[\d.]+ كم\s*$/, '');
+      var parts = txt.split(' · ');
+      var site = (parts[parts.length - 1] || '').trim();
+      var rec = site ? map[site] : null;
       var old = d.querySelector('.wh-km');
-      if (c && c.km != null) {
+      if (rec && rec.km != null) {
+        var val = ' · ' + fmt(rec.km);
         if (!old) {
           var sp = document.createElement('span');
           sp.className = 'wh-km';
           sp.style.cssText = 'font-weight:800;color:#2f4a6b';
-          sp.textContent = ' · ' + fmt(c.km);
+          sp.textContent = val;
           d.appendChild(sp);
-        } else if (old.textContent !== ' · ' + fmt(c.km)) {
-          old.textContent = ' · ' + fmt(c.km);
-        }
-      } else if (old) {
-        old.remove();
-      }
+        } else if (old.textContent !== val) { old.textContent = val; }
+      } else if (old) { old.remove(); }
     }
   }
 
@@ -147,7 +131,7 @@
     queued = true;
     setTimeout(function () {
       queued = false;
-      try { wh(); settingsLine(); workSheetLine(); listDistances(); } catch (e) {}
+      try { settingsLine(); workSheetLine(); listDistances(); } catch (e) {}
     }, 120);
   }
 
