@@ -10,7 +10,7 @@ var mem={}, key=null, writing=false, dirty=false, started=false;
 
 /* ---------------------------------------------------------------- helpers */
 function b64(buf){var a=new Uint8Array(buf),s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
-function unb64(s){var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function unb64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
 function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
 function enc(t){return new TextEncoder().encode(t)}
 function dec(b){return new TextDecoder().decode(b)}
