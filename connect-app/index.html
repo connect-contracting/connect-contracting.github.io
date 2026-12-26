@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0d1c2e">
@@ -233,7 +236,17 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-26 · 06:23 · دخول بحساب';
+var BUILD='2026-12-26 · 06:36 · دخول بحساب';
+var VER='20261226-0636';   /* same value as version.json; bump both on every deploy */
+/* stale-HTML guard: the host caches index.html, so if a newer build is published
+   this page reloads itself once onto a fresh URL instead of staying old */
+(function(){try{
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
+    .then(function(j){var v=j&&j.v;if(!v||v===VER)return;
+      var k='c1_ver_try';if(sessionStorage.getItem(k)===v)return;sessionStorage.setItem(k,v);
+      location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+    }).catch(function(){});
+}catch(e){}})();
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
