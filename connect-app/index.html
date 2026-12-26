@@ -227,10 +227,11 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <div class="toast" id="toast"></div>
 
 <script src="photos.js"></script>
-<script>
+<script>window.__APP_MAIN__=function(){
+
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-26 · 02:45 · رمز الدخول';
+var BUILD='2026-12-26 · 03:20 · تشفير البيانات';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -312,7 +313,7 @@ function defaultState(){
   return D;
 }
 var S=(function(){
-  try{var raw=localStorage.getItem(KEY);if(!raw)return defaultState();var s=JSON.parse(raw);var d=defaultState();
+  try{var raw=VAULT.get(KEY);if(!raw)return defaultState();var s=JSON.parse(raw);var d=defaultState();
     s.settings=Object.assign({},d.settings,s.settings||{});
     s.staff=s.staff||d.staff;s.cars=s.cars||d.cars;
     s.workdays=s.workdays||[];s.maintenance=s.maintenance||[];s.expenses=s.expenses||[];s.deposits=s.deposits||[];s.accounts=s.accounts||[{id:'qnb',name:'QNB',balance:0,updatedAt:null},{id:'cib',name:'CIB',balance:0,updatedAt:null}];s.trash=s.trash||[];s.bonuses=s.bonuses||{};
@@ -414,7 +415,7 @@ var S=(function(){
 })();
 function reloadFromStorage(){
   try{
-    var raw=localStorage.getItem(KEY);
+    var raw=VAULT.get(KEY);
     if(!raw)return;
     var st=JSON.parse(raw);
     if(!st||!st.staff)return;
@@ -428,8 +429,8 @@ window.addEventListener('storage',function(ev){
   toast('البيانات اتحدّثت من تاب تاني');
 });
 function save(){
-  try{var prev=localStorage.getItem(KEY);if(prev)localStorage.setItem(KEY+'_prev',prev);
-    S.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(S));
+  try{var prev=VAULT.get(KEY);if(prev)VAULT.set(KEY+'_prev',prev);
+    S.updatedAt=Date.now();VAULT.set(KEY,JSON.stringify(S));
   }catch(e){toast('مش قادر أحفظ على الجهاز')}
 }
 function avHTML(p,extra){
@@ -1088,7 +1089,7 @@ function resetData(){
     fresh.settings=Object.assign({},fresh.settings,keep);
     fresh.lastAutoBackupAt=Date.now();
     S=fresh;
-    try{localStorage.removeItem(KEY+'_prev')}catch(e){}
+    try{VAULT.del(KEY+'_prev')}catch(e){}
     save();
     U.tab='home';U.month=thisMonth();U.payOpen=null;U.staffOpen=null;
     closeSheet();render();
@@ -1110,13 +1111,14 @@ function openSettings(){
     '<div class="hr-tiny"></div>'+
     '<div class="row" style="gap:12px;align-items:center">'+avHTML(co)+
     '<div class="grow"><div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div></div></div>';
+  body+='<div class="card pad" style="margin-bottom:12px"><div id="vaultBox"></div></div>';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
   body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
         '<label class="f"><span>بدل اليوم اللي فيه مبيت</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightDayAllowance==null?'':S.settings.overnightDayAllowance)+'" placeholder="200"></label></div>';
   body+='<div class="xs muted" style="margin:-6px 2px 12px">قاعدة آيمن: اليوم العادي ١٢٠ج، واليوم اللي فيه مبيت ٢٠٠ج بدل الـ١٢٠ (مش ١٢٠ + ٨٠).</div>';
   var bAge=backupAgeDays();
   var bTxt=bAge===null?'لسه معملتش أي نسخة احتياطية.':(bAge===0?'آخر نسخة احتياطية: النهاردة.':(bAge===1?'آخر نسخة احتياطية: إمبارح.':'آخر نسخة احتياطية من '+bAge+' يوم.'));
-  body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn primary" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استرجاع نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button><button class="btn" data-act="security">🔒 الأمان</button></div>';
+  body+='<div class="hr-tiny"></div><div class="btnrow"><button class="btn primary" data-act="backup">⬇️ نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استرجاع نسخة</button><button class="btn" data-act="trash">🗑️ السلة</button></div>';
   body+='<div class="xs" style="margin-top:10px;font-weight:700;color:'+(bAge===null||bAge>=7?'#a3281f':'#2f7d5b')+'">'+bTxt+'</div>';
   var ad=autoBackupDates();
   body+='<div class="xs" style="margin-top:6px;font-weight:700;color:#2f4a6b">'+(ad.length?('نسخة تلقائية: '+dayLabel(ad[0].label)+(ad[1]?' · اللي قبلها '+dayLabel(ad[1].label):'')):'مفيش نسخة تلقائية لسه')+'</div>';
@@ -1129,6 +1131,7 @@ function openSettings(){
   body+='<div class="xs muted" style="margin-top:6px;opacity:.7">نسخة التطبيق: '+BUILD+'</div>';
   var footer='<button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button>';
   openSheet('الإعدادات',body,footer);
+  try{if(window.VAULT&&VAULT.mountSettings)VAULT.mountSettings(el('vaultBox'))}catch(e){}
 }
 function openStaff(){
   var body='';
@@ -1399,7 +1402,7 @@ var AUTOK1='connect_auto_b1',AUTOK2='connect_auto_b2',_autoBusy=false;
 function autoBackupDates(){
   var out=[];
   [AUTOK1,AUTOK2].forEach(function(k){
-    try{var raw=localStorage.getItem(k);if(!raw)return;var o=JSON.parse(raw);var lab=(o.exportedAt||'').slice(0,10);out.push({key:k,label:lab,at:lab?new Date(lab).getTime():0})}catch(e){}
+    try{var raw=VAULT.get(k);if(!raw)return;var o=JSON.parse(raw);var lab=(o.exportedAt||'').slice(0,10);out.push({key:k,label:lab,at:lab?new Date(lab).getTime():0})}catch(e){}
   });
   return out;
 }
@@ -1409,16 +1412,16 @@ function autoBackupRun(force){
   if(!force&&last&&(now-last)<7*86400000)return false;
   _autoBusy=true;
   try{
-    var prev=localStorage.getItem(AUTOK1);
+    var prev=VAULT.get(AUTOK1);
     var payload=JSON.stringify({app:'connect-app',auto:true,exportedAt:new Date().toISOString(),state:S});
-    if(prev){try{localStorage.setItem(AUTOK2,prev)}catch(e1){try{localStorage.removeItem(AUTOK2)}catch(e2){}}}
-    try{localStorage.setItem(AUTOK1,payload)}
+    if(prev){try{VAULT.set(AUTOK2,prev)}catch(e1){try{VAULT.del(AUTOK2)}catch(e2){}}}
+    try{VAULT.set(AUTOK1,payload)}
     catch(e3){
-      try{localStorage.removeItem(AUTOK2);localStorage.setItem(AUTOK1,payload)}
+      try{VAULT.del(AUTOK2);VAULT.set(AUTOK1,payload)}
       catch(e4){_autoBusy=false;return false}
     }
     S.lastAutoBackupAt=now;
-    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e5){}
+    try{VAULT.set(KEY,JSON.stringify(S))}catch(e5){}
     _autoBusy=false;return true;
   }catch(e){_autoBusy=false;return false}
 }
@@ -1429,11 +1432,11 @@ function restoreAuto(){
   var when=pick.label?dayLabel(pick.label):'';
   if(!confirm('استرجاع النسخة التلقائية'+(when?' بتاعة '+when:'')+'؟ البيانات الحالية هتتستبدل.'))return;
   try{
-    var o=JSON.parse(localStorage.getItem(pick.key));
+    var o=JSON.parse(VAULT.get(pick.key));
     var st=(o&&o.state)?o.state:o;
     if(!st||!st.staff)throw new Error('bad');
     st.trash=st.trash||[];st.bonuses=st.bonuses||{};
-    localStorage.setItem(KEY,JSON.stringify(st));
+    VAULT.set(KEY,JSON.stringify(st));
     location.reload();
   }catch(e){toast('النسخة مش صالحة')}
 }
@@ -1474,7 +1477,7 @@ function restore(){
         if(!confirm(msg))return;
         st.bonuses=st.bonuses||{};st.trash=st.trash||[];
         st.lastBackupAt=when?when.getTime():Date.now();
-        try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+        try{VAULT.set(KEY,JSON.stringify(st))}catch(e){}
         location.reload();
       }catch(e){toast('الملف مش صالح')}
     };
@@ -1497,8 +1500,8 @@ function openTrash(){
 
 /* ------------------------------------------------------------ access gate */
 var PINKEY='connect_ops_pin', SESSKEY='connect_ops_unlocked', DEVKEY='connect_ops_device';
-function pinRec(){try{return JSON.parse(localStorage.getItem(PINKEY)||'null')}catch(e){return null}}
-function savePinRec(o){try{localStorage.setItem(PINKEY,JSON.stringify(o))}catch(e){}}
+function pinRec(){try{return JSON.parse(VAULT.get(PINKEY)||'null')}catch(e){return null}}
+function savePinRec(o){try{VAULT.set(PINKEY,JSON.stringify(o))}catch(e){}}
 function hexOf(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2)}).join('')}
 function hashStr(t){
   if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
@@ -1509,9 +1512,9 @@ function hashStr(t){
 }
 function newSalt(){var a='abcdefghijkmnpqrstuvwxyz23456789',o='';for(var i=0;i<12;i++)o+=a[Math.floor(Math.random()*a.length)];return o}
 function newCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',o='';for(var i=0;i<4;i++){if(i)o+='-';for(var j=0;j<4;j++)o+=a[Math.floor(Math.random()*a.length)]}return o}
-function unlocked(){try{return localStorage.getItem(DEVKEY)==='1'||sessionStorage.getItem(SESSKEY)==='1'}catch(e){return false}}
+function unlocked(){return true}
 function setUnlocked(v){
-  try{if(v){localStorage.setItem(DEVKEY,'1');sessionStorage.setItem(SESSKEY,'1')}else{localStorage.removeItem(DEVKEY);sessionStorage.removeItem(SESSKEY)}}
+  try{if(v){VAULT.set(DEVKEY,'1');sessionStorage.setItem(SESSKEY,'1')}else{VAULT.del(DEVKEY);sessionStorage.removeItem(SESSKEY)}}
   catch(e){try{if(v)sessionStorage.setItem(SESSKEY,'1');else sessionStorage.removeItem(SESSKEY)}catch(e2){}}
 }
 function lockChrome(on){el('tabs').style.visibility=on?'hidden':'';el('fab').style.display=on?'none':''}
@@ -1527,7 +1530,7 @@ function gateBox(inner){
 
 /* ------------------------------------------------------------- biometrics */
 var BIOKEY='connect_ops_bio';
-function bioRec(){try{return JSON.parse(localStorage.getItem(BIOKEY)||'null')}catch(e){return null}}
+function bioRec(){try{return JSON.parse(VAULT.get(BIOKEY)||'null')}catch(e){return null}}
 function b64buf(buf){var a=new Uint8Array(buf),b='';for(var i=0;i<a.length;i++)b+=String.fromCharCode(a[i]);return btoa(b)}
 function unb64(s){var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
 function bioSupported(){return !!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&window.isSecureContext)}
@@ -1543,11 +1546,11 @@ function enableBio(){
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',requireResidentKey:false},
     timeout:60000,attestation:'none'
   }}).then(function(c){
-    try{localStorage.setItem(BIOKEY,JSON.stringify({id:b64buf(c.rawId),at:Date.now()}))}catch(e){}
+    try{VAULT.set(BIOKEY,JSON.stringify({id:b64buf(c.rawId),at:Date.now()}))}catch(e){}
     toast('تم تشغيل الدخول بالبصمة');closeSheet();
   }).catch(function(e){toast('البصمة مش اتسجلت — جرّب تاني من الإعدادات')});
 }
-function disableBio(){try{localStorage.removeItem(BIOKEY)}catch(e){}toast('اتلغت البصمة');closeSheet()}
+function disableBio(){try{VAULT.del(BIOKEY)}catch(e){}toast('اتلغت البصمة');closeSheet()}
 function bioUnlock(){
   var r=bioRec();if(!r||!bioSupported())return;
   var ch=new Uint8Array(32);crypto.getRandomValues(ch);
@@ -2210,7 +2213,8 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 PENDING_IMPORT=readImportPayload();
 if(PENDING_IMPORT&&PENDING_IMPORT.items&&PENDING_IMPORT.items.length)cleanImportURL();
 try{history.replaceState({k:'home'},'','#'+(U.tab||'home'))}catch(e){}
-boot();
-</script>
+render();
+};</script>
+<script src="vault.js"></script>
 </body>
 </html>
