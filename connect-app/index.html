@@ -270,8 +270,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2026-12-26 · 06:48 · الأقسام';
-window.__VER__='20261226-0648';
+window.__BUILD__='2026-12-26 · 06:56 · رجوع';
+window.__VER__='20261226-0656';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -283,11 +283,12 @@ window.__VER__='20261226-0648';
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=8"></script>
 <script src="cloud.js?v=10"></script>
+<script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2026-12-26 · 06:48 · الأقسام');
+var BUILD=(window.__BUILD__||'2026-12-26 · 06:56 · رجوع');
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -2239,7 +2240,9 @@ window.addEventListener('popstate',function(ev){
   var st=ev.state||{};
   if(sheetOpen()){hideSheet();return}
   if(st.k==='sheet'){return}
-  if(st.k==='tab'&&st.tab){if(U.tab!==st.tab){U.tab=st.tab;render()}return}
+  if(st.k==='choose'){chooseShow();return}
+  if(st.k==='admin'){chooseHide();if(st.tab&&U.tab!==st.tab){U.tab=st.tab;render()}return}
+  if(st.k==='tab'&&st.tab){chooseHide();if(U.tab!==st.tab){U.tab=st.tab;render()}return}
   if(U.tab!=='home'){U.tab='home';render();try{history.pushState({k:'tab',tab:'home'},'','#home')}catch(e){}return}
   var now=Date.now();
   if(now-backGuardAt<3000){return}
@@ -2269,19 +2272,27 @@ window.addEventListener('pageshow',function(){checkImportURL()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkImportURL()});
 PENDING_IMPORT=readImportPayload();
 if(PENDING_IMPORT&&PENDING_IMPORT.items&&PENDING_IMPORT.items.length)cleanImportURL();
-try{history.replaceState({k:'home'},'','#'+(U.tab||'home'))}catch(e){}
+try{history.replaceState({k:'choose'},'','#choose')}catch(e){}
 render();
-/* one chooser per app open: pick التراكر or الإدارة, and come back with one tap */
+/* one chooser per app open: pick التراكر or الإدارة, and come back with one tap.
+   Each screen keeps a history entry, so the phone's back button walks the app
+   (tab → الإدارة → chooser) and only leaves from the chooser. */
+function chooseShow(){var c=document.getElementById('choose');if(!c)return;c.classList.add('on');c.setAttribute('aria-hidden','false');window.scrollTo(0,0)}
+function chooseHide(){var c=document.getElementById('choose');if(!c)return;c.classList.remove('on');c.setAttribute('aria-hidden','true')}
+function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.classList.contains('on'))}
 (function(){
-  var c=document.getElementById('choose');
-  if(!c)return;
-  function show(){c.classList.add('on');c.setAttribute('aria-hidden','false');window.scrollTo(0,0)}
-  function hide(){c.classList.remove('on');c.setAttribute('aria-hidden','true')}
-  var a=document.getElementById('chAdmin');if(a)a.onclick=hide;
+  var a=document.getElementById('chAdmin');
+  if(a)a.onclick=function(){chooseHide();try{history.pushState({k:'admin',tab:U.tab||'home'},'','#'+(U.tab||'home'))}catch(e){}};
   var t=document.getElementById('chTracker');
-  if(t)t.onclick=function(){window.open('https://www.connect-cont.com/connect-tracker/owner.html','_blank','noopener')};
-  var s2=document.getElementById('btnSections');if(s2)s2.onclick=show;
-  show();
+  if(t)t.onclick=function(){
+    var url='https://www.connect-cont.com/connect-tracker/owner.html';
+    var w=null;try{w=window.open('about:blank','_blank')}catch(e){}
+    function go(){try{if(w&&!w.closed)w.location.href=url;else window.open(url,'_blank')}catch(e){try{window.open(url,'_blank')}catch(e2){}}}
+    if(window.TRACKER&&TRACKER.ensure)TRACKER.ensure().then(go,go);else go();
+  };
+  var s2=document.getElementById('btnSections');
+  if(s2)s2.onclick=function(){if(chooseOn())return;chooseShow();try{history.pushState({k:'choose'},'','#choose')}catch(e){}};
+  chooseShow();
 })();
   window.__APP_RELOAD__=function(){try{reloadFromStorage()}catch(e){}};
   try{
