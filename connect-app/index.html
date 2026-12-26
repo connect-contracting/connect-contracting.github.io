@@ -230,7 +230,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <script>
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-25 · 22:52 · أيقونات الأقسام';
+var BUILD='2026-12-26 · 02:45 · رمز الدخول';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -1496,7 +1496,7 @@ function openTrash(){
 
 
 /* ------------------------------------------------------------ access gate */
-var PINKEY='connect_ops_pin', SESSKEY='connect_ops_unlocked';
+var PINKEY='connect_ops_pin', SESSKEY='connect_ops_unlocked', DEVKEY='connect_ops_device';
 function pinRec(){try{return JSON.parse(localStorage.getItem(PINKEY)||'null')}catch(e){return null}}
 function savePinRec(o){try{localStorage.setItem(PINKEY,JSON.stringify(o))}catch(e){}}
 function hexOf(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2)}).join('')}
@@ -1509,8 +1509,11 @@ function hashStr(t){
 }
 function newSalt(){var a='abcdefghijkmnpqrstuvwxyz23456789',o='';for(var i=0;i<12;i++)o+=a[Math.floor(Math.random()*a.length)];return o}
 function newCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',o='';for(var i=0;i<4;i++){if(i)o+='-';for(var j=0;j<4;j++)o+=a[Math.floor(Math.random()*a.length)]}return o}
-function unlocked(){try{return sessionStorage.getItem(SESSKEY)==='1'}catch(e){return false}}
-function setUnlocked(v){try{if(v)sessionStorage.setItem(SESSKEY,'1');else sessionStorage.removeItem(SESSKEY)}catch(e){}}
+function unlocked(){try{return localStorage.getItem(DEVKEY)==='1'||sessionStorage.getItem(SESSKEY)==='1'}catch(e){return false}}
+function setUnlocked(v){
+  try{if(v){localStorage.setItem(DEVKEY,'1');sessionStorage.setItem(SESSKEY,'1')}else{localStorage.removeItem(DEVKEY);sessionStorage.removeItem(SESSKEY)}}
+  catch(e){try{if(v)sessionStorage.setItem(SESSKEY,'1');else sessionStorage.removeItem(SESSKEY)}catch(e2){}}
+}
 function lockChrome(on){el('tabs').style.visibility=on?'hidden':'';el('fab').style.display=on?'none':''}
 function gateBox(inner){
   lockChrome(true);
@@ -1597,12 +1600,13 @@ function doPinSave(isReset){
   });
 }
 function showRecovery(code){
-  gateBox('<div class="sm muted" style="margin:6px 0 10px">احفظ كود الاستعادة ده في مكان آمن. لو نسيت الرمز، بيه بس تقدر تدخل وتعمل رمز جديد.</div>'+
+  gateBox('<div class="sm muted" style="margin:6px 0 10px">احفظ كود الاستعادة ده في مكان آمن. لو نسيت الرمز، بيه بس تقدر تدخل وتعمل رمز جديد. الجهاز ده هيفضل مفتوح بعد كده، ومش هيسألك الرمز تاني إلا لو قفلته من الإعدادات.</div>'+
     '<div class="money" style="font-size:24px;font-weight:800;letter-spacing:3px;background:#f4f0ec;border-radius:14px;padding:14px 8px;margin:6px 0 14px">'+esc(code)+'</div>'+
     '<button class="btn primary wide" data-act="pin-done">حفظت الكود — افتح التطبيق</button>');
 }
 function showForgot(){
-  gateBox('<div class="sm muted" style="margin:6px 0 14px">اكتب كود الاستعادة اللي ظهرلك أول مرة</div>'+
+  gateBox('<div class="sm muted" style="margin:6px 0 10px">اكتب كود الاستعادة اللي ظهرلك أول مرة</div>'+
+    '<div class="xs muted" style="margin:0 0 12px;line-height:1.8">ده الطريق الوحيد للرجوع للرمز. مسح بيانات الموقع بيرجّع شاشة الرمز بس بيمسح البيانات كمان.</div>'+
     '<input id="recIn" type="text" autocomplete="off" placeholder="XXXX-XXXX" style="text-align:center;font-size:20px;letter-spacing:3px;font-weight:800">'+
     '<div id="pinErr" class="sm" style="color:var(--red);min-height:20px;margin:8px 0 2px"></div>'+
     '<button class="btn primary wide" data-act="rec-go">تحقق</button>'+
