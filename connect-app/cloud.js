@@ -156,13 +156,14 @@ function pushAll(user){
   var stamp=state.__shadow?state:null;
   var docs=[],del=state.__del||{};
   var cols=window.SYNCMERGE?SYNCMERGE.COLLECTIONS:[];
+  var base=+state.updatedAt||Date.now();
   cols.forEach(function(c){
     (state[c]||[]).forEach(function(r){
       if(!r||!r.id)return;
-      docs.push({id:c+'_'+r.id,col:c,u:+r.u||0,rec:r});
+      docs.push({id:c+'_'+r.id,col:c,u:+r.u||base,rec:r});
     });
     var d=del[c]||{};
-    Object.keys(d).forEach(function(id){docs.push({id:c+'_'+id,col:c,u:+d[id]||0,del:true})});
+    Object.keys(d).forEach(function(id){docs.push({id:c+'_'+id,col:c,u:+d[id]||base,del:true})});
   });
   if(!docs.length)return Promise.resolve(0);
   var batch=fb.db.writeBatch(F);
