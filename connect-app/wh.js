@@ -65,7 +65,7 @@
     var wrap = document.createElement('div');
     wrap.id = 'locWrap';
     wrap.innerHTML = '<label class="f"><span>الموقع (اختياري)</span>' +
-      '<input id="f_loc" placeholder="الصق لينك جوجل مابس أو 30.9126,30.5759"></label>' +
+      '<input id="f_loc" dir="ltr" style="direction:ltr;text-align:left" placeholder="الصق لينك جوجل مابس أو 30.9126,30.5759"></label>' +
       '<div class="xs" id="locDist" style="margin:-4px 2px 10px;font-weight:700"></div>';
     var label = input.closest('label');
     if (label && label.parentNode) label.parentNode.insertBefore(wrap, label.nextSibling);
