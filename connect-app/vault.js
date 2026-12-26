@@ -248,13 +248,6 @@ function startApp(){
   closeGate();
   touch();
   if(typeof window.__APP_MAIN__==='function')window.__APP_MAIN__();
-  setInterval(function(){
-    try{
-      if(!key)return;
-      var last=+(rawGet(LASTMARK)||0);
-      if(last&&Date.now()-last>IDLE_MS&&!(window.CLOUD&&window.CLOUD.currentUser&&window.CLOUD.currentUser()))lockNow();
-    }catch(e){}
-  },30000);
   ['click','keydown','touchstart'].forEach(function(ev){
     document.addEventListener(ev,function(){if(key)touch()},{passive:true});
   });
@@ -663,29 +656,34 @@ function boot(){
   }
   var env=readEnv();
   if(env){
-    var last=+(rawGet(LASTMARK)||0);
     var wasLocked=rawGet('c1_locked')==='1';
     idbGet().then(function(k){
-      if(k&&!wasLocked&&last&&Date.now()-last<IDLE_MS&&!bioCred()){
+      if(k&&!wasLocked){
+        /* this device is signed in: open straight away, never ask again */
         return decryptStr(k,env.iv,env.ct).then(function(txt){
           mem=JSON.parse(txt);key=k;curSalt=env.salt;startApp();
-        }).catch(function(){return idbDel().then(showUnlock)});
+        }).catch(function(){return idbDel().then(frontDoor)});
       }
-      showUnlock();
+      frontDoor();
     });
     return;
   }
   var plain=plaintextSnapshot();
   var hasData=plain.some(function(p){return p.k==='connect_ops_v1'});
-  if(window.CLOUD&&window.CLOUD.front){
-    /* one screen at the front: sign in or create an account */
-    window.CLOUD.front(function(user,pw){
-      if(!user){return}
-      window.CLOUD.afterSignIn(user,pw);
-    });
-    return;
-  }
+  if(frontDoor())return;
   showSetPass(hasData?'migrate':'new',plain);
+}
+/* the only screen at the front: sign in, or create an account */
+function frontDoor(){
+  if(window.CLOUD&&window.CLOUD.front){
+    window.CLOUD.front(function(user,pw){
+      if(!user)return;
+      window.CLOUD.afterSignIn(user,pw).catch(function(){});
+    });
+    return true;
+  }
+  showUnlock();
+  return false;
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
