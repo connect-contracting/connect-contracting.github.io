@@ -79,7 +79,24 @@ function signInScreen(onDone){
     '<button class="c-btn" id="cGo">دخول</button>'+
     '<button class="c-btn ghost" id="cSignup">أول مرة؟ اعمل حساب</button>'+
     '<button class="c-btn ghost" id="cSkip">استخدم على الجهاز ده بس</button>'+
-    '<div class="c-note">الحساب مش بيفتح البيانات لوحده: كلمة سر التشفير هي اللي بتفتحها، على كل جهاز تكتبها مرة واحدة.</div>');
+    '<button class="c-btn ghost" id="cForgot">نسيت الباسورد؟</button>'+
+    '<div class="c-note">الباسورد ده هو نفسه مفتاح تشفير البيانات. لو نسيته وعملت «نسيت كلمة السر» بالإيميل، الدخول هيرجع بس البيانات مش هتفتح — النسخة الاحتياطية المشفرة هي أمانك.</div>');
+  $('cForgot').onclick=function(){
+    gate('<div class="c-sub" style="color:#8c2f26;background:#fdf3f1;border:1px solid #efd3cf;border-radius:12px;padding:11px 12px;line-height:1.9;text-align:right">لو عملت إعادة تعيين للباسورد بالإيميل، الدخول بيرجع لكن البيانات القديمة مش هتفتح، لأن الباسورد القديم هو المفتاح. الطريق الآمن: استرجع من النسخة الاحتياطية المشفرة.</div>'+
+      '<button class="c-btn" id="cRestore3">⬆️ استرجاع نسخة احتياطية</button>'+
+      '<button class="c-btn ghost" id="cReset">ابعت إيميل إعادة التعيين على أي حال</button>'+
+      '<button class="c-btn ghost" id="cBack">رجوع</button>'+
+      '<div class="c-err" id="cErr"></div>');
+    $('cRestore3').onclick=function(){closeGate();if(V&&V.restoreFlow)V.restoreFlow()};
+    $('cReset').onclick=function(){
+      var m=(document.getElementById('cMail')||{}).value||prompt('الإيميل')||'';
+      if(!m){cerr('اكتب الإيميل');return}
+      load().then(function(){return fb.auth.sendPasswordResetEmail(A,m)}).then(function(){
+        cerr('');alert('اتبعت إيميل إعادة التعيين. افتكر: البيانات مش هتفتح بالباسورد الجديد لوحدها.');
+      }).catch(function(e){cerr(authMsg(e))});
+    };
+    $('cBack').onclick=function(){signInScreen(window.__cloudDone)};
+  };
   $('cGo').onclick=function(){
     var m=$('cMail').value.trim(),p=$('cPass').value;
     if(!m||!p){cerr('اكتب الإيميل وكلمة السر');return}
@@ -87,7 +104,7 @@ function signInScreen(onDone){
     load().then(function(){
       return fb.auth.signInWithEmailAndPassword(A,m,p);
     }).then(function(cred){
-      closeGate();if(onDone)onDone(cred.user);
+      closeGate();if(onDone)onDone(cred.user,p);
     }).catch(function(e){
       $('cGo').disabled=false;$('cGo').textContent='دخول';
       cerr(authMsg(e));
@@ -101,7 +118,7 @@ function signInScreen(onDone){
     load().then(function(){
       return fb.auth.createUserWithEmailAndPassword(A,m,p);
     }).then(function(cred){
-      closeGate();if(onDone)onDone(cred.user);
+      closeGate();if(onDone)onDone(cred.user,p);
     }).catch(function(e){
       $('cSignup').disabled=false;cerr(authMsg(e));
     });
@@ -136,6 +153,50 @@ function deviceName(){
   if(/Windows/i.test(ua))return 'كمبيوتر ويندوز';
   if(/Mac/i.test(ua))return 'ماك';
   return 'جهاز';
+}
+
+/* one password for everything: the password typed at sign-in becomes the data key.
+   A store that is already open is simply re-encrypted under it; a locked one is
+   opened with it, and if it was made with an older data password we ask for that
+   one once, then re-encrypt and verify before anything is swapped. */
+function unify(pw){
+  return ensureSalt().then(function(salt){
+    if(V.salt()&&salt&&V.salt()!==salt){ /* different install salt: keep this device's, update the account */
+      return fb.db.setDoc(accRef(A.currentUser.uid),{salt:V.salt()},{merge:true}).then(function(){return V.salt()});
+    }
+    return salt;
+  }).then(function(salt){
+    if(V.isOpen())return V.rekey(pw).then(function(r){return r.ok?{ok:true,rekeyed:true}:r});
+    return V.openWithPassword(pw,salt).then(function(r){
+      if(r.ok)return r;
+      return askOldPassword().then(function(old){
+        if(!old)return {ok:false,why:'cancelled'};
+        return V.openWithPassword(old,V.salt()).then(function(r2){
+          if(!r2.ok)return {ok:false,why:'old'};
+          return V.rekey(pw).then(function(r3){return r3.ok?{ok:true,rekeyed:true,migrated:true}:r3});
+        });
+      });
+    });
+  });
+}
+function ensureSalt(){
+  return fb.db.getDoc(accRef(A.currentUser.uid)).then(function(snap){
+    if(snap.exists()&&snap.data().salt)return snap.data().salt;
+    var s=V.salt()||b64u(rnd(16));
+    return fb.db.setDoc(accRef(A.currentUser.uid),{salt:s,createdAt:Date.now()},{merge:true}).then(function(){return s});
+  });
+}
+function askOldPassword(){
+  return new Promise(function(res){
+    gate('<div class="c-sub">الجهاز ده متشفر بباسورد البيانات القديم. اكتبه مرة أخيرة، وبعدها باسورد الحساب هو اللي هيفتح كل حاجة.</div>'+
+      '<div class="c-lab">باسورد البيانات القديم</div><input id="cOld" type="password" autocomplete="current-password" placeholder="••••••••">'+
+      '<div class="c-err" id="cErr"></div>'+
+      '<button class="c-btn" id="cOldGo">كمّل</button>'+
+      '<button class="c-btn ghost" id="cOldSkip">إلغاء</button>');
+    var i=$('cOld');if(i)i.focus();
+    $('cOldGo').onclick=function(){var v=i.value||'';if(!v){cerr('اكتب الباسورد');return}closeGate();res(v)};
+    $('cOldSkip').onclick=function(){closeGate();res(null)};
+  });
 }
 
 /* ensure the account document exists and its salt matches this device */
@@ -227,9 +288,10 @@ function mountSettings(host,after){
       body.innerHTML='<div class="xs muted" style="line-height:1.8;margin-bottom:8px">مش داخل بحساب. لو دخلت، أي تعديل من أي جهاز هيظهر على الباقي.</div>'+
         '<button class="btn wide" id="cSignin">🔑 تسجيل الدخول للمزامنة</button>';
       body.querySelector('#cSignin').onclick=function(){
-        signInScreen(function(user){
+        signInScreen(function(user,pw){
           if(!user){status('فضلت على الجهاز ده بس.');return}
-          boot(user,after);
+          status('بيدخل ويظبط التشفير…');
+          afterSignIn(user,pw,after).then(function(r){ if(!r.ok)mountSettings(host,after); });
         });
       };
       return;
@@ -282,8 +344,37 @@ function mountSettings(host,after){
   }).catch(function(){status('مش قادر أوصل لخدمة الحساب — اتأكد من النت')});
 }
 
+/* called with the password just typed at sign-in: it becomes the data key */
+function afterSignIn(user,pw,after){
+  return unify(pw).then(function(r){
+    if(!r.ok){
+      alert(r.why==='old'?'باسورد البيانات القديم غلط — البيانات زي ما هي، جرّب تاني.'
+                          :'مش قادر أفتح البيانات بالباسورد ده.');
+      return {ok:false,why:r.why};
+    }
+    if(!V.isOpen())V.start();
+    return CLOUD.start(user).then(function(){
+      lastSync(Date.now());
+      if(after)after();
+      return {ok:true,rekeyed:!!r.rekeyed,migrated:!!r.migrated};
+    });
+  });
+}
+function updatePassword(oldP,newP){
+  return load().then(function(){
+    var u=A.currentUser;
+    if(!u)return {ok:true,noauth:true};
+    var cred=fb.auth.EmailAuthProvider.credential(u.email,oldP);
+    return fb.auth.reauthenticateWithCredential(u,cred).then(function(){
+      return fb.auth.updatePassword(u,newP);
+    }).then(function(){return {ok:true}}).catch(function(e){return {ok:false,err:(e&&e.code)||'err'}});
+  });
+}
+
 var CLOUD={
   cfg:CFG,
+  afterSignIn:afterSignIn,
+  updatePassword:updatePassword,
   mountSettings:mountSettings,
   lastSyncAt:lastSyncAt,
   attach:function(vault){V=vault},
