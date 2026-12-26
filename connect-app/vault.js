@@ -22,13 +22,46 @@ function allKeys(){var o=[];try{for(var i=0;i<localStorage.length;i++)o.push(loc
 function deriveKey(pass,salt){
   return crypto.subtle.importKey('raw',enc(pass),{name:'PBKDF2'},false,['deriveKey'])
     .then(function(base){
-      return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+      return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
     });
 }
 function encryptStr(k,text){
   var iv=rnd(12);
   return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,enc(text)).then(function(ct){
     return {iv:b64(iv),ct:b64(ct)};
+  });
+}
+function wrapKey(k,rk){
+  return crypto.subtle.exportKey('raw',k).then(function(raw){
+    var iv=rnd(12);
+    return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},rk,raw).then(function(ct){
+      return {iv:b64(iv),ct:b64(ct)};
+    });
+  });
+}
+function unwrapKey(w,rk){
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(w.iv)},rk,unb64(w.ct)).then(function(raw){
+    return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},true,['encrypt','decrypt']);
+  });
+}
+function newRecoveryCode(){
+  var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',g=[];
+  for(var i=0;i<8;i++){var w='';for(var j=0;j<4;j++)w+=a[Math.floor(Math.random()*a.length)];g.push(w)}
+  return g.join('-');
+}
+function recoveryKey(code,saltB64){
+  return deriveKey(String(code||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase(),unb64(saltB64));
+}
+/* wrap the data key under a fresh recovery code and store the wrapped copy */
+function setRecovery(k,code){
+  var salt=b64(rnd(16));
+  return recoveryKey(code,salt).then(function(rk){
+    return wrapKey(k,rk).then(function(w){
+      var env=readEnv()||{};
+      env.rk={salt:salt,iv:w.iv,ct:w.ct};
+      rawSet(ENCKEY,JSON.stringify(env));
+      return true;
+    });
   });
 }
 function decryptStr(k,iv,ct){
@@ -96,6 +129,37 @@ function touch(){
 window.VAULT={
   /* --- hooks used by the account/sync layer (cloud.js) --- */
   salt:function(){return curSalt},
+  setSalt:function(v){curSalt=v},
+  restoreFlow:function(){restoreFlow()},
+  isOpen:function(){return !!key},
+  start:function(){startApp()},
+  /* open the store with a password against a given salt (the account's, normally) */
+  openWithPassword:function(pw,saltB64){
+    if(saltB64)curSalt=saltB64;
+    return deriveKey(pw,unb64(curSalt)).then(function(k){
+      var env=readEnv();
+      if(!env){key=k;mem={};return {ok:true,fresh:true}};
+      return decryptStr(k,env.iv,env.ct).then(function(txt){
+        mem=JSON.parse(txt);key=k;
+        return idbPut(k).then(function(){return {ok:true}});
+      }).catch(function(){return {ok:false,why:'wrong'}});
+    }).catch(function(){return {ok:false,why:'derive'}});
+  },
+  /* re-encrypt what is open under a new password, same salt, verified before the swap */
+  rekey:function(pw){
+    if(!key)return Promise.resolve({ok:false,why:'locked'});
+    var plain=JSON.stringify(mem);
+    return deriveKey(pw,unb64(curSalt)).then(function(k){
+      return encryptStr(k,plain).then(function(e){
+        return decryptStr(k,e.iv,e.ct).then(function(back){
+          if(back!==plain)throw new Error('readback');
+          rawSet(ENCKEY,JSON.stringify({v:2,iter:ITER,salt:curSalt,iv:e.iv,ct:e.ct}));
+          key=k;
+          return idbPut(k).then(function(){return {ok:true}});
+        });
+      });
+    }).catch(function(e){return {ok:false,why:(e&&e.message)||'err'}});
+  },
   state:function(){
     var raw=mem['connect_ops_v1'];
     return raw?JSON.parse(raw):{};
@@ -141,7 +205,8 @@ window.VAULT={
 
 /* --------------------------------------------------------------- the UI */
 var S={}; /* ui state */
-var _acctSalt=null;   /* salt of the account, when this device joins an existing one */
+var _acctSalt=null,_rcCode=null;
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}   /* salt of the account, when this device joins an existing one */
 function css(){
   if(document.getElementById('vcss'))return;
   var st=document.createElement('style');st.id='vcss';
@@ -221,14 +286,12 @@ function showSetPass(mode,plain){
   $('vgP1').focus();
   if($('vgAcc'))$('vgAcc').onclick=function(){
     err('');
-    window.CLOUD.signIn(function(user){
+    window.CLOUD.signIn(function(user,pw){
       if(!user)return;
-      window.CLOUD.accountSalt().then(function(salt){
-        if(!salt){err('الحساب ده لسه ما اتظبطش على جهاز تاني — كمّل بكلمة سر جديدة');return}
-        _acctSalt=salt;
-        err('');
-        var n=$('vgNote');if(n)n.textContent='الحساب موجود. اكتب كلمة سر التشفير بتاعة الحساب — هي نفسها اللي بتفتح بياناتك على الأجهزة التانية.';
-        $('vgP1').focus();
+      /* one password: the account password opens and creates the store here */
+      err('');
+      window.CLOUD.afterSignIn(user,pw).then(function(r){
+        if(!r.ok)err('مش قادر أفتح البيانات بالباسورد ده');
       });
     });
   };
@@ -238,8 +301,8 @@ function showSetPass(mode,plain){
     if(p1!==p2){err('الكلمتين مش زي بعض');return}
     err('');
     $('vgGo').disabled=true;$('vgGo').textContent='بيشفّر…';
-    var salt=_acctSalt?unb64(_acctSalt):rnd(16);
-    curSalt=_acctSalt||b64(salt);
+    var salt=_acctSalt?unb64(_acctSalt):(mode==='reset'?unb64(curSalt):rnd(16));
+    curSalt=_acctSalt||(mode==='reset'?curSalt:b64(salt));
     deriveKey(p1,salt).then(function(k){
       key=k;
       if(mode==='migrate'){
@@ -254,6 +317,17 @@ function showSetPass(mode,plain){
           var ok=JSON.stringify(back)===JSON.stringify(mem);
           if(!ok)throw new Error('roundtrip');
           return idbPut(k).then(function(){
+            if(mode==='reset'){
+              var back=_rcCode?setRecovery(k,_rcCode):Promise.resolve(false);
+              return back.then(function(){_rcCode=null;startApp()});
+            }
+            var env=readEnv();
+            if(env&&!env.rk){
+              var code=newRecoveryCode();
+              return setRecovery(k,code).then(function(){showRecoveryScreen(code,function(){
+                if(mode==='migrate')showBackupStep(plain); else startApp();
+              })});
+            }
             if(mode==='migrate')showBackupStep(plain);
             else startApp();
           });
@@ -343,6 +417,53 @@ function bioUnlockUI(){
   });
 }
 
+function showRecoveryScreen(code,next){
+  gate('<div class="vg-warn">كود الاسترجاع ده هو طريقك الوحيد لو نسيت الباسورد. حد معاك كود الاسترجاع + دخول على الحساب يقدر يفتح البيانات، زي الباسورد بالظبط — خليه في مدير باسوردات أو مكان آمن، ومش في الشات.</div>'+
+    '<div class="money" id="vgCode" style="font-size:15px;font-weight:800;letter-spacing:1px;background:#f4f0ec;border-radius:14px;padding:14px 8px;margin:6px 0 12px;direction:ltr;word-break:break-all">'+esc(code)+'</div>'+
+    '<button class="vg-btn" id="vgCopy">📋 انسخ الكود</button>'+
+    '<button class="vg-btn ghost" id="vgDown">⬇️ نزّل الكود في ملف</button>'+
+    '<button class="vg-btn ghost" id="vgOk">حفظته — كمّل</button>'+
+    '<div class="vg-err" id="vgErr"></div>');
+  $('vgCopy').onclick=function(){
+    try{navigator.clipboard.writeText(code).then(function(){alert('اتنسخ')},function(){alert('انسخه بإيدك: '+code)})}catch(e){alert('انسخه بإيدك: '+code)}
+  };
+  $('vgDown').onclick=function(){
+    try{
+      var txt='Connect One - كود الاسترجاع\n\n'+code+'\n\nاحفظ الملف ده في مكان آمن. لو نسيت باسورد التطبيق، الكود ده هو الطريق الوحيد لفتح البيانات.\nأي حد معاه الكود + دخول على الحساب يقدر يفتح البيانات، زي الباسورد.\nاتولد في: '+new Date().toISOString()+'\n';
+      var blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='connect-one-recovery-code.txt';
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+    }catch(e){}
+  };
+  $('vgOk').onclick=function(){if(next)next()};
+}
+function showForgotCode(){
+  gate('<div class="vg-lab">كود الاسترجاع</div>'+
+    '<input id="vgRC" type="text" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" style="direction:ltr;text-align:center;letter-spacing:1px;font-size:14px">'+
+    '<div class="vg-err" id="vgErr"></div>'+
+    '<button class="vg-btn" id="vgRGo">افتح بالكود</button>'+
+    '<button class="vg-btn ghost" id="vgRBack">رجوع</button>'+
+    '<div class="vg-note">لو مش معاك الكود ومش فاكر الباسورد، البيانات مش هتفتح. النسخة الاحتياطية المشفرة بتفتح بالباسورد اللي اتعملت بيه.</div>');
+  var i=$('vgRC');if(i)i.focus();
+  $('vgRBack').onclick=function(){showUnlock()};
+  $('vgRGo').onclick=function(){
+    var code=(i.value||'').trim();
+    if(!code){err('اكتب الكود');return}
+    err('');
+    var env=readEnv();
+    if(!env||!env.rk){err('مفيش كود استرجاع متسجل على الجهاز ده');return}
+    recoveryKey(code,env.rk.salt).then(function(rk){
+      return unwrapKey(env.rk,rk).then(function(k){
+        return decryptStr(k,env.iv,env.ct).then(function(txt){
+          mem=JSON.parse(txt);key=k;curSalt=env.salt;_rcCode=code;
+          showSetPass('reset',[]);
+        });
+      });
+    }).catch(function(){err('الكود غلط — مفيش أي حاجة اتغيرت')});
+  };
+}
 function showUnlock(){
   gate('<input id="vgU" type="text" autocomplete="username" value="ayman" readonly style="display:none">'+
     '<button class="vg-btn" id="vgBio" style="display:none">🖐️ افتح بالبصمة</button>'+
@@ -350,6 +471,7 @@ function showUnlock(){
     '<input id="vgP" type="password" autocomplete="current-password" placeholder="••••••••">'+
     '<div class="vg-err" id="vgErr"></div>'+
     '<button class="vg-btn" id="vgGo">افتح بكلمة السر</button>'+
+    '<button class="vg-btn ghost" id="vgForgot">🔑 نسيت الباسورد — عندي كود استرجاع</button>'+
     '<button class="vg-btn ghost" id="vgRestore">⬆️ استرجاع نسخة احتياطية</button>'+
     '<div class="vg-note">البصمة بتفتح المفتاح المحفوظ على الجهاز ده، وهي مش المفتاح نفسه. لو الجهاز اتغيّر أو اتمسحت بياناته، كلمة السر هي اللي تفتح. ونسيت كلمة السر؟ مفيش طريق تاني للبيانات.</div>');
   var i=$('vgP');i.focus();
@@ -380,6 +502,7 @@ function showUnlock(){
   $('vgGo').onclick=go;
   i.addEventListener('keydown',function(e){if(e.key==='Enter')go()});
   $('vgRestore').onclick=restoreFlow;
+  if($('vgForgot'))$('vgForgot').onclick=showForgotCode;
 }
 
 /* ------------------------------------------------------- restore a file */
@@ -438,6 +561,7 @@ window.VAULT.mountSettings=function(host){
     '<button class="btn" id="vgChange">🔑 تغيير كلمة السر</button></div>'+
     '<div class="btnrow" style="margin-top:8px"><button class="btn" id="vgBackup">⬇️ نسخة مشفرة</button>'+
     '<button class="btn" id="vgRestore2">⬆️ استرجاع</button></div>'+
+    '<div class="btnrow" style="margin-top:8px"><button class="btn wide" id="vgNewCode">🔑 كود استرجاع جديد</button></div>'+
     '<div id="vgBioRow"></div>'+
     '<div class="xs muted" style="margin-top:8px;line-height:1.8">البيانات متشفرة على الجهاز بمفتاح من كلمة سرك. القفل بعد ٣٠ دقيقة بدون استخدام بيسألك كلمة السر تاني.</div>';
   host.querySelector('#vgLock').onclick=function(){lockNow()};
@@ -453,6 +577,12 @@ window.VAULT.mountSettings=function(host){
     }catch(e){}
   };
   host.querySelector('#vgRestore2').onclick=restoreFlow;
+  host.querySelector('#vgNewCode').onclick=function(){
+    if(!key){alert('افتح التطبيق الأول');return}
+    if(!confirm('كود جديد؟ الكود القديم هيبقى مش شغال، والجديد هيظهرلك مرة واحدة بس.'))return;
+    var code=newRecoveryCode();
+    setRecovery(key,code).then(function(){showRecoveryScreen(code,function(){})});
+  };
   var row=host.querySelector('#vgBioRow');
   function drawBio(){
     bioPlatform().then(function(ok){
@@ -498,7 +628,16 @@ function changeFlow(){
             if(back!==plain)throw new Error('readback');
             rawSet(ENCKEY,JSON.stringify({v:2,iter:ITER,salt:s64,iv:e.iv,ct:e.ct}));
             key=k2;curSalt=s64;mem=data;
-            return idbPut(k2).then(function(){alert('تم تغيير كلمة السر. النسخ الاحتياطية القديمة بتفتح بكلمة السر القديمة.')});
+            return idbPut(k2).then(function(){
+              if(window.CLOUD&&window.CLOUD.updatePassword){
+                window.CLOUD.updatePassword(oldP,newP).then(function(r){
+                  alert(r.ok?'تم تغيير الباسورد على الجهاز وعلى الحساب. النسخ الاحتياطية القديمة بتفتح بالباسورد القديم.'
+                            :'اتغير على الجهاز. الحساب محتاج دخول تاني عشان يتغير — اعمل خروج ودخول.');
+                });
+              }else{
+                alert('تم تغيير كلمة السر. النسخ الاحتياطية القديمة بتفتح بكلمة السر القديمة.');
+              }
+            });
           });
         });
       });
