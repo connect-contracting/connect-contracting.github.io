@@ -1167,7 +1167,7 @@ function openSettings(){
   body+='<div class="card pad" style="margin-bottom:12px"><div class="row" style="gap:12px;align-items:center">'+avHTML(me,'big')+
     '<div class="grow"><div class="t" style="font-size:15.5px;font-weight:800">'+esc(me?me.name:'أيمن')+'</div><div class="d">'+esc(me?(me.role||'صاحب الشركة'):'صاحب الشركة')+' · Connect Contracting</div></div></div>'+
     '<div class="hr-tiny"></div>'+
-    '<div class="row" style="gap:12px;align-items:center">'+avHTML(co)+
+    '<div class="row" style="gap:12px;align-items:center">'+avHTML(co,'big')+
     '<div class="grow"><div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div></div></div>';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
   body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
