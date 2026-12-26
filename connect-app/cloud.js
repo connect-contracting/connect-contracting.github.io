@@ -248,15 +248,80 @@ function fmt(ts){try{var d=new Date(ts);return d.toLocaleString('ar-EG',{day:'nu
 function lastSync(v){try{localStorage.setItem('c1_last_sync',String(v||Date.now()))}catch(e){}}
 function lastSyncAt(){try{return +(localStorage.getItem('c1_last_sync')||0)}catch(e){return 0}}
 
+/* ------------------------------------------------------- change password --
+   One flow: the current password is checked against the store, the store is
+   re-encrypted under the new one (with a read-back inside rekey), every synced
+   record is re-encrypted and pushed with the new key, and only then does the
+   account password change. If the account refuses, the local key is rolled back
+   so the account and the data never point at different keys. */
+function changePassword(oldP,newP){
+  if(!V&&window.VAULT)V=window.VAULT;
+  var u=A&&A.currentUser;
+  return V.checkPassword(oldP).then(function(ok){
+    if(!ok)return {ok:false,why:'old'};
+    return V.rekey(newP).then(function(r){
+      if(!r.ok)return {ok:false,why:'rekey'};
+      return pushAll(u).catch(function(){}).then(function(){
+        return updatePassword(oldP,newP).then(function(r2){
+          if(r2&&r2.ok)return {ok:true};
+          return V.rekey(oldP).then(function(){return pushAll(u)}).catch(function(){}).then(function(){
+            return {ok:false,why:'auth'};
+          });
+        });
+      });
+    });
+  }).catch(function(){return {ok:false,why:'err'}});
+}
+
+function passwordSheet(){
+  var S=window.__APP_SHEET__,C=window.__APP_CLOSE_SHEET__,T=window.__APP_TOAST__;
+  if(!S)return;
+  var body=''+
+    '<label class="f"><span>كلمة السر الحالية</span><input id="cpOld" type="password" autocomplete="current-password" placeholder="••••••••"></label>'+
+    '<label class="f"><span>كلمة السر الجديدة</span><input id="cpNew" type="password" autocomplete="new-password" placeholder="••••••••"></label>'+
+    '<label class="f"><span>تأكيد كلمة السر الجديدة</span><input id="cpNew2" type="password" autocomplete="new-password" placeholder="••••••••"></label>'+
+    '<div class="xs" id="cpMsg" style="margin:2px 2px 10px;min-height:17px;font-weight:700;color:#a3281f"></div>'+
+    '<div class="xs muted" style="line-height:1.7">كلمة السر دي بتحمي كل حاجة: بتفتح حسابك وبتفك تشفير البيانات. لو نسيتها مفيش استرجاع.</div>';
+  S('تغيير كلمة السر',body,'<button class="btn primary wide" id="cpGo">تغيير كلمة السر</button>');
+  var msg=document.getElementById('cpMsg');
+  function say(t){if(msg)msg.textContent=t||''}
+  var go=document.getElementById('cpGo');
+  if(go)go.onclick=function(){
+    var o=(document.getElementById('cpOld')||{}).value||'';
+    var n=(document.getElementById('cpNew')||{}).value||'';
+    var n2=(document.getElementById('cpNew2')||{}).value||'';
+    if(!o||!n||!n2){say('اكمل الخانات التلاتة');return}
+    if(n!==n2){say('كلمة السر الجديدة وتأكيدها مش زي بعض');return}
+    if(n.length<8){say('كلمة السر الجديدة ٨ حروف على الأقل');return}
+    if(n===o){say('كلمة السر الجديدة زي القديمة');return}
+    say('');go.disabled=true;go.textContent='بيغيّر…';
+    changePassword(o,n).then(function(r){
+      go.disabled=false;go.textContent='تغيير كلمة السر';
+      if(r&&r.ok){
+        if(C)C();
+        if(T)T('اتغيرت — البيانات كلها اتقفلت بالمفتاح الجديد');
+        return;
+      }
+      if(r&&r.why==='old')say('كلمة السر الحالية غلط');
+      else if(r&&r.why==='auth')say('الجهاز اتغير بس الحساب مارضيش — جرّب تاني، بياناتك زي ما هي');
+      else say('حصلت مشكلة — جرّب تاني');
+    });
+  };
+  var f1=document.getElementById('cpOld');if(f1)f1.focus();
+}
+
 function mountSettings(host,after){
   if(!host)return;
   host.innerHTML='<div class="xs muted">بيتحقق…</div>';
   load().then(function(){
     var u=A.currentUser;
     if(!u){host.innerHTML='';return}
-    host.innerHTML='<div class="row" style="gap:8px;align-items:center">'+
-      '<div class="grow"><div class="xs" style="font-weight:700">'+u.email+'</div></div>'+
+    host.innerHTML='<div class="row" style="gap:8px;align-items:flex-start">'+
+      '<div class="grow"><div class="xs" style="font-weight:700">'+u.email+'</div>'+
+      '<button id="cPass" style="margin-top:5px;padding:0;border:0;background:none;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--ink2);text-decoration:underline;cursor:pointer">تغيير كلمة السر</button></div>'+
       '<button class="btn" id="cOut" style="padding:8px 14px;font-size:12.5px">خروج</button></div>';
+    var cp=host.querySelector('#cPass');
+    if(cp)cp.onclick=passwordSheet;
     host.querySelector('#cOut').onclick=function(){
       if(!confirm('خروج من الحساب؟ البيانات على الجهاز زي ما هي، وهتحتاج تدخل تاني.'))return;
       CLOUD.signOut().then(function(){
@@ -305,6 +370,7 @@ var CLOUD={
   afterSignIn:afterSignIn,
   updatePassword:updatePassword,
   mountSettings:mountSettings,
+  changePassword:changePassword,
   lastSyncAt:lastSyncAt,
   attach:function(vault){V=vault},
   load:load,
