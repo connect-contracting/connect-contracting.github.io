@@ -249,74 +249,21 @@ function lastSyncAt(){try{return +(localStorage.getItem('c1_last_sync')||0)}catc
 
 function mountSettings(host,after){
   if(!host)return;
-  host.innerHTML='<div class="xs" style="font-weight:800;margin:2px 2px 8px">الحساب والمزامنة</div><div id="cBody" class="xs muted">…</div>';
-  var body=host.querySelector('#cBody');
-  function status(txt){body.innerHTML='<div class="xs muted">'+txt+'</div>'}
-  status('بيتحقق من الحساب…');
+  host.innerHTML='<div class="xs muted">بيتحقق…</div>';
   load().then(function(){
     var u=A.currentUser;
-    if(!u){
-      body.innerHTML='<div class="xs muted" style="line-height:1.8;margin-bottom:8px">مش داخل بحساب. لو دخلت، أي تعديل من أي جهاز هيظهر على الباقي.</div>'+
-        '<button class="btn wide" id="cSignin">🔑 تسجيل الدخول للمزامنة</button>';
-      body.querySelector('#cSignin').onclick=function(){
-        signInScreen(function(user,pw){
-          if(!user){status('فضلت على الجهاز ده بس.');return}
-          status('بيدخل ويظبط التشفير…');
-          afterSignIn(user,pw,after).then(function(r){ if(!r.ok)mountSettings(host,after); });
-        });
-      };
-      return;
-    }
-    render();
-    function render(){
-      var s=lastSyncAt();
-      body.innerHTML='<div class="xs" style="font-weight:800;margin-bottom:2px">'+u.email+'</div>'+
-        '<div class="xs muted" style="margin-bottom:8px">'+(s?'آخر مزامنة: '+fmt(s):'لسه ما زامنش')+'</div>'+
-        '<div class="btnrow"><button class="btn primary" id="cNow">🔄 مزامنة الآن</button>'+
-        '<button class="btn" id="cDevs">💻 الأجهزة</button></div>'+
-        '<div class="btnrow" style="margin-top:8px"><button class="btn" id="cOut">خروج من الحساب</button></div>'+
-        '<div id="cDevList"></div>';
-      body.querySelector('#cNow').onclick=function(){
-        var b=body.querySelector('#cNow');b.disabled=true;b.textContent='بيزامن…';
-        CLOUD.sync(A.currentUser).then(function(r){
-          b.disabled=false;b.textContent='🔄 مزامنة الآن';
-          if(r.ok){lastSync(Date.now());render();if(after)after()}
-          else alert('المزامنة مامشيتش: '+(r.err==='permission-denied'?'صلاحيات Firestore لسه مش متظبطة':'مشكلة في الشبكة'));
-        });
-      };
-      body.querySelector('#cDevs').onclick=function(){
-        var box=body.querySelector('#cDevList');
-        box.innerHTML='<div class="xs muted" style="margin-top:8px">بيجيب الأجهزة…</div>';
-        listDevices(A.currentUser).then(function(list){
-          box.innerHTML='<div class="hr-tiny"></div>'+list.map(function(d){
-            return '<div class="row" style="gap:8px;align-items:center;margin:6px 0"><div class="grow"><div class="xs" style="font-weight:800">'+d.name+(d.thisOne?' (الجهاز ده)':'')+'</div><div class="xs muted">'+(d.seen?'آخر ظهور: '+fmt(d.seen):'')+'</div></div>'+
-              (d.thisOne?'':'<button class="btn" data-dev="'+d.id+'" style="padding:7px 10px;font-size:11.5px">إزالة</button>')+'</div>';
-          }).join('');
-          box.querySelectorAll('[data-dev]').forEach(function(b){
-            b.onclick=function(){
-              if(!confirm('إزالة الجهاز ده من الحساب؟ بياناته على الجهاز نفسه مش هتتمسح.'))return;
-              removeDevice(A.currentUser,b.getAttribute('data-dev')).then(function(){b.parentNode.parentNode.removeChild(b.parentNode)});
-            };
-          });
-        }).catch(function(){box.innerHTML='<div class="xs muted">مش قادر أجيب الأجهزة</div>'});
-      };
-      body.querySelector('#cOut').onclick=function(){
-        if(!confirm('خروج من الحساب؟ البيانات على الجهاز زي ما هي، وهتحتاج تدخل تاني.'))return;
-        CLOUD.signOut().then(function(){
-          if(V&&V.signOutLocal)V.signOutLocal();
-          else{status('خرجت من الحساب.');mountSettings(host,after)}
-        });
-      };
-    }
-    function boot(user,after){
-      CLOUD.start(user).then(function(r){
-        if(!r.ok&&r.why==='salt'){alert('الجهاز ده متشفر بكلمة سر مختلفة عن الحساب. افتحه بكلمة سر الحساب عشان يزامن.');return}
-        lastSync(Date.now());
-        render();
-        if(after)after();
-      }).catch(function(){status('الدخول تم، بس المزامنة وقعت — جرّب «مزامنة الآن».');render()});
-    }
-  }).catch(function(){status('مش قادر أوصل لخدمة الحساب — اتأكد من النت')});
+    if(!u){host.innerHTML='';return}
+    host.innerHTML='<div class="row" style="gap:8px;align-items:center">'+
+      '<div class="grow"><div class="xs" style="font-weight:700">'+u.email+'</div></div>'+
+      '<button class="btn" id="cOut" style="padding:8px 14px;font-size:12.5px">خروج</button></div>';
+    host.querySelector('#cOut').onclick=function(){
+      if(!confirm('خروج من الحساب؟ البيانات على الجهاز زي ما هي، وهتحتاج تدخل تاني.'))return;
+      CLOUD.signOut().then(function(){
+        if(V&&V.signOutLocal)V.signOutLocal();
+        else{host.innerHTML='';if(after)after()}
+      });
+    };
+  }).catch(function(){host.innerHTML=''});
 }
 
 /* called with the password just typed at sign-in: it becomes the data key */
