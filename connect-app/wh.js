@@ -50,7 +50,7 @@
     div.style.cssText = 'margin-bottom:12px;padding:12px 14px';
     div.innerHTML = '<div class="row" style="gap:10px;align-items:center;justify-content:space-between">' +
       '<div><div class="t" style="font-weight:800;font-size:13.5px">\uD83C\uDFED المخزن</div>' +
-      '<div class="d" style="font-size:12px;color:var(--muted)">' + WH.label + ' \u00B7 ' + WH.lat + ', ' + WH.lng + '</div></div>' +
+      '<div class="d" style="font-size:12px;color:var(--muted)">' + WH.label + ' \u00B7 <span dir="ltr">' + WH.lat + ', ' + WH.lng + '</span></div></div>' +
       '<a class="btn" style="padding:8px 12px;font-size:12.5px;text-decoration:none" target="_blank" rel="noopener" href="' + maps(WH.lat, WH.lng) + '">الخريطة</a>' +
       '</div>';
     body.insertBefore(div, body.firstChild || null);
