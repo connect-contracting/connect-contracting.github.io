@@ -227,11 +227,13 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <div class="toast" id="toast"></div>
 
 <script src="photos.js"></script>
+<script src="sync.js"></script>
+<script src="cloud.js"></script>
 <script>window.__APP_MAIN__=function(){
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-26 · 03:45 · بصمة الدخول';
+var BUILD='2026-12-26 · 05:20 · حسابات ومزامنة';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -430,6 +432,7 @@ window.addEventListener('storage',function(ev){
 });
 function save(){
   try{var prev=VAULT.get(KEY);if(prev)VAULT.set(KEY+'_prev',prev);
+    try{if(window.SYNCMERGE)SYNCMERGE.stampState(S)}catch(e0){}
     S.updatedAt=Date.now();VAULT.set(KEY,JSON.stringify(S));
   }catch(e){toast('مش قادر أحفظ على الجهاز')}
 }
@@ -1112,6 +1115,7 @@ function openSettings(){
     '<div class="row" style="gap:12px;align-items:center">'+avHTML(co)+
     '<div class="grow"><div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div></div></div>';
   body+='<div class="card pad" style="margin-bottom:12px"><div id="vaultBox"></div></div>';
+  body+='<div class="card pad" style="margin-bottom:12px"><div id="cloudBox"></div></div>';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
   body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
         '<label class="f"><span>بدل اليوم اللي فيه مبيت</span><input type="number" inputmode="decimal" id="f_night" value="'+(S.settings.overnightDayAllowance==null?'':S.settings.overnightDayAllowance)+'" placeholder="200"></label></div>';
@@ -1132,6 +1136,7 @@ function openSettings(){
   var footer='<button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button>';
   openSheet('الإعدادات',body,footer);
   try{if(window.VAULT&&VAULT.mountSettings)VAULT.mountSettings(el('vaultBox'))}catch(e){}
+  try{if(window.CLOUD&&CLOUD.mountSettings)CLOUD.mountSettings(el('cloudBox'),function(){reloadFromStorage();try{closeSheet()}catch(e){}})}catch(e){}
 }
 function openStaff(){
   var body='';
@@ -2214,6 +2219,19 @@ PENDING_IMPORT=readImportPayload();
 if(PENDING_IMPORT&&PENDING_IMPORT.items&&PENDING_IMPORT.items.length)cleanImportURL();
 try{history.replaceState({k:'home'},'','#'+(U.tab||'home'))}catch(e){}
 render();
+  window.__APP_RELOAD__=function(){try{reloadFromStorage()}catch(e){}};
+  try{
+    if(window.CLOUD){
+      CLOUD.attach(window.VAULT);
+      CLOUD.load().then(function(){
+        var u=CLOUD.currentUser();
+        if(!u)return;
+        CLOUD.start(u).catch(function(){});
+        setInterval(function(){if(document.visibilityState==='visible')CLOUD.sync(CLOUD.currentUser()).catch(function(){})},60000);
+        document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')CLOUD.sync(CLOUD.currentUser()).catch(function(){})});
+      }).catch(function(){});
+    }
+  }catch(e){}
 };</script>
 <script src="vault.js"></script>
 </body>
