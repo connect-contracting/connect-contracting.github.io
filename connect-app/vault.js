@@ -1,0 +1,379 @@
+/* Connect One - encrypted store (PBKDF2 + AES-GCM) and the password gate.
+   Loaded before the app. The app never touches localStorage directly: it reads and
+   writes through VAULT.get/set/del, which work on an in-memory map that is encrypted
+   into one envelope (connect_ops_enc) on every change. */
+(function(){
+'use strict';
+var ENCKEY='connect_ops_enc', IDB='connect_one', IDBSTORE='keys', IDBID='dek', LASTMARK='connect_ops_last';
+var ITER=250000, IDLE_MS=30*60*1000;
+var mem={}, key=null, writing=false, dirty=false, started=false;
+
+/* ---------------------------------------------------------------- helpers */
+function b64(buf){var a=new Uint8Array(buf),s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+function unb64(s){var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+function enc(t){return new TextEncoder().encode(t)}
+function dec(b){return new TextDecoder().decode(b)}
+function rawGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function rawSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function rawDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function allKeys(){var o=[];try{for(var i=0;i<localStorage.length;i++)o.push(localStorage.key(i))}catch(e){}return o}
+
+function deriveKey(pass,salt){
+  return crypto.subtle.importKey('raw',enc(pass),{name:'PBKDF2'},false,['deriveKey'])
+    .then(function(base){
+      return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    });
+}
+function encryptStr(k,text){
+  var iv=rnd(12);
+  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,enc(text)).then(function(ct){
+    return {iv:b64(iv),ct:b64(ct)};
+  });
+}
+function decryptStr(k,iv,ct){
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},k,unb64(ct)).then(dec);
+}
+
+/* --------------------------------------------------------------- idb key */
+function idbOpen(){
+  return new Promise(function(res,rej){
+    var r=indexedDB.open(IDB,1);
+    r.onupgradeneeded=function(){r.result.createObjectStore(IDBSTORE)};
+    r.onsuccess=function(){res(r.result)};
+    r.onerror=function(){rej(r.error)};
+  });
+}
+function idbPut(k){
+  return idbOpen().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(IDBSTORE,'readwrite');
+      tx.objectStore(IDBSTORE).put(k,IDBID);
+      tx.oncomplete=function(){res(true)};tx.onerror=function(){rej(tx.error)};
+    });
+  }).catch(function(){});
+}
+function idbGet(){
+  return idbOpen().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(IDBSTORE,'readonly'),q=tx.objectStore(IDBSTORE).get(IDBID);
+      q.onsuccess=function(){res(q.result||null)};q.onerror=function(){rej(q.error)};
+    });
+  }).catch(function(){return null});
+}
+function idbDel(){
+  return idbOpen().then(function(db){
+    return new Promise(function(res){
+      var tx=db.transaction(IDBSTORE,'readwrite');tx.objectStore(IDBSTORE).delete(IDBID);
+      tx.oncomplete=function(){res(true)};tx.onerror=function(){res(false)};
+    });
+  }).catch(function(){});
+}
+
+/* --------------------------------------------------------- envelope io */
+function readEnv(){try{var raw=rawGet(ENCKEY);return raw?JSON.parse(raw):null}catch(e){return null}}
+function writeEnv(){
+  if(!key)return Promise.resolve(false);
+  var payload=JSON.stringify(mem);
+  var salt=curSalt;
+  return encryptStr(key,payload).then(function(e){
+    rawSet(ENCKEY,JSON.stringify({v:2,iter:ITER,salt:salt,iv:e.iv,ct:e.ct}));
+    try{localStorage.setItem(LASTMARK,String(Date.now()))}catch(x){}
+    return true;
+  });
+}
+var curSalt='';
+function flush(){
+  if(!dirty||!key)return;
+  dirty=false;writing=true;
+  writeEnv().then(function(){writing=false;if(dirty)flush()}).catch(function(){writing=false});
+}
+function touch(){
+  try{localStorage.setItem(LASTMARK,String(Date.now()))}catch(e){}
+}
+
+/* ------------------------------------------------------------- the api */
+window.VAULT={
+  get:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null},
+  set:function(k,v){mem[k]=String(v);dirty=true;clearTimeout(window.__vq);window.__vq=setTimeout(flush,120)},
+  del:function(k){delete mem[k];dirty=true;clearTimeout(window.__vq);window.__vq=setTimeout(flush,120)},
+  flush:flush,
+  encMeta:function(){var e=readEnv();return e?{v:e.v,iter:e.iter}:null},
+  hasStore:function(){return !!readEnv()},
+  backupFile:function(){
+    var e=readEnv();
+    if(!e)return null;
+    return {app:'connect-one',kind:'enc-backup',at:new Date().toISOString(),envelope:e};
+  }
+};
+
+/* --------------------------------------------------------------- the UI */
+var S={}; /* ui state */
+function css(){
+  if(document.getElementById('vcss'))return;
+  var st=document.createElement('style');st.id='vcss';
+  st.textContent=
+   '#vgate{position:fixed;inset:0;z-index:99999;background:#f7f4ef;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:8vh 16px 30px;direction:rtl;font-family:inherit}'+
+   '#vgate .vg-card{background:#fff;border:1px solid #e7e0d6;border-radius:18px;box-shadow:0 18px 40px -26px rgba(13,28,46,.45);max-width:400px;width:100%;padding:24px 20px;text-align:center}'+
+   '#vgate .vg-logo{width:64px;height:64px;border-radius:18px;background:#fff;padding:6px;box-shadow:0 6px 18px -8px rgba(13,28,46,.4)}'+
+   '#vgate h1{font-size:18px;font-weight:800;margin:10px 0 2px;color:#0d1c2e}'+
+   '#vgate .vg-sub{font-size:12px;color:#8a8f98;margin-bottom:16px}'+
+   '#vgate .vg-lab{font-size:12.5px;color:#5b6470;font-weight:700;text-align:right;margin:10px 2px 6px}'+
+   '#vgate input{width:100%;box-sizing:border-box;border:1px solid #ded7cc;border-radius:12px;padding:13px 14px;font-size:16px;font-family:inherit;background:#fbf9f6;text-align:center}'+
+   '#vgate input:focus{outline:none;border-color:#0d1c2e}'+
+   '#vgate .vg-btn{width:100%;box-sizing:border-box;border:0;border-radius:13px;padding:14px;font-size:15px;font-weight:800;font-family:inherit;background:#0d1c2e;color:#fff;margin-top:12px}'+
+   '#vgate .vg-btn.ghost{background:#fff;color:#0d1c2e;border:1px solid #ded7cc;margin-top:8px}'+
+   '#vgate .vg-err{color:#a3281f;font-size:12.5px;font-weight:700;min-height:18px;margin:8px 0 0}'+
+   '#vgate .vg-warn{background:#fdf3f1;border:1px solid #efd3cf;color:#8c2f26;border-radius:12px;padding:11px 12px;font-size:12.5px;line-height:1.85;text-align:right;margin:6px 0 4px}'+
+   '#vgate .vg-note{font-size:11.5px;color:#8a8f98;line-height:1.8;margin-top:10px}'+
+   '#vgate .vg-foot{font-size:11.5px;color:#8a8f98;margin-top:14px}';
+  document.head.appendChild(st);
+}
+function gate(html){
+  css();
+  var g=document.getElementById('vgate');
+  if(!g){g=document.createElement('div');g.id='vgate';document.body.appendChild(g)}
+  g.innerHTML='<div class="vg-card"><img class="vg-logo" src="https://www.connect-cont.com/logo-icon-180.png" alt=""><h1>كونكت ون</h1><div class="vg-sub">Consider it done</div>'+html+'</div>';
+  return g;
+}
+function closeGate(){var g=document.getElementById('vgate');if(g)g.parentNode.removeChild(g)}
+function $(id){return document.getElementById(id)}
+function err(msg){var e=$('vgErr');if(e)e.textContent=msg}
+
+/* ---------------------------------------------------------------- start */
+function startApp(){
+  if(started)return;
+  started=true;
+  closeGate();
+  touch();
+  if(typeof window.__APP_MAIN__==='function')window.__APP_MAIN__();
+  setInterval(function(){
+    try{
+      if(!key)return;
+      var last=+(rawGet(LASTMARK)||0);
+      if(last&&Date.now()-last>IDLE_MS)lockNow();
+    }catch(e){}
+  },30000);
+  ['click','keydown','touchstart'].forEach(function(ev){
+    document.addEventListener(ev,function(){if(key)touch()},{passive:true});
+  });
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush()});
+  window.addEventListener('pagehide',flush);
+}
+function lockNow(){
+  flush();
+  key=null;mem={};started=false;
+  idbDel();
+  showUnlock();
+}
+
+/* -------------------------------------------------------------- screens */
+function showSetPass(mode,plain){
+  var warn='<div class="vg-warn">كلمة السر دي هي المفتاح الوحيد للبيانات. لو نسيتها، البيانات مش هتفتح تاني ومفيش استرجاع من غيرها. احفظها في مكان آمن، ونزّل نسخة احتياطية بعد ما تخلص.</div>';
+  gate('<div class="vg-lab">كلمة السر (٨ حروف على الأقل)</div>'+
+    '<input id="vgP1" type="password" autocomplete="new-password" placeholder="••••••••">'+
+    '<div class="vg-lab">تأكيد كلمة السر</div>'+
+    '<input id="vgP2" type="password" autocomplete="new-password" placeholder="••••••••">'+
+    warn+
+    '<div class="vg-err" id="vgErr"></div>'+
+    '<button class="vg-btn" id="vgGo">'+(mode==='migrate'?'شفّر البيانات وافتح':'حفظ وافتح التطبيق')+'</button>'+
+    '<div class="vg-note">التشفير بيحصل على جهازك: PBKDF2-SHA256 بعدد ٢٥٠ ألف تكرار، ومفتاح AES-256-GCM. كلمة السر مش بتتبعت لأي مكان.</div>');
+  $('vgP1').focus();
+  $('vgGo').onclick=function(){
+    var p1=$('vgP1').value||'',p2=$('vgP2').value||'';
+    if(p1.length<8){err('كلمة السر لازم ٨ حروف على الأقل');return}
+    if(p1!==p2){err('الكلمتين مش زي بعض');return}
+    err('');
+    $('vgGo').disabled=true;$('vgGo').textContent='بيشفّر…';
+    var salt=rnd(16);
+    curSalt=b64(salt);
+    deriveKey(p1,salt).then(function(k){
+      key=k;
+      if(mode==='migrate'){
+        mem={};
+        plain.forEach(function(p){mem[p.k]=p.v});
+      }
+      return writeEnv().then(function(){
+        /* round-trip check before anything else happens */
+        var env=readEnv();
+        return decryptStr(k,env.iv,env.ct).then(function(txt){
+          var back=JSON.parse(txt);
+          var ok=JSON.stringify(back)===JSON.stringify(mem);
+          if(!ok)throw new Error('roundtrip');
+          return idbPut(k).then(function(){
+            if(mode==='migrate')showBackupStep(plain);
+            else startApp();
+          });
+        });
+      });
+    }).catch(function(e){
+      $('vgGo').disabled=false;$('vgGo').textContent='حفظ وافتح التطبيق';
+      err(e&&e.message==='roundtrip'?'حصلت مشكلة في التحقق من التشفير — البيانات لسه زي ما هي، جرّب تاني':'مش قادر أشفّر على المتصفح ده');
+    });
+  };
+}
+function showBackupStep(plain){
+  gate('<div class="vg-warn">البيانات اتشفرت واتأكدنا إنها بتتقرأ زي ما هي. قبل ما نمسح النسخة القديمة غير المشفرة، نزّل نسخة احتياطية مشفرة وخليها معاك.</div>'+
+    '<button class="vg-btn" id="vgDl">⬇️ نزّل النسخة الاحتياطية وكمّل</button>'+
+    '<div class="vg-err" id="vgErr"></div>'+
+    '<div class="vg-note">الملف ده بيفتح بنفس كلمة السر. لو مسحت النسخة القديمة من غير ما تنزّله، ومفيش عندك نسخة تانية، مش هيكون فيه طريق رجوع.</div>');
+  $('vgDl').onclick=function(){
+    try{
+      var f=window.VAULT.backupFile();
+      var blob=new Blob([JSON.stringify(f)],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='connect-one-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+    }catch(e){}
+    plain.forEach(function(p){rawDel(p.k)});
+    rawDel('connect_ops_unlocked');rawDel('connect_ops_device');
+    startApp();
+  };
+}
+function showUnlock(){
+  gate('<div class="vg-lab">كلمة السر</div>'+
+    '<input id="vgP" type="password" autocomplete="current-password" placeholder="••••••••">'+
+    '<div class="vg-err" id="vgErr"></div>'+
+    '<button class="vg-btn" id="vgGo">افتح</button>'+
+    '<button class="vg-btn ghost" id="vgRestore">⬆️ استرجاع نسخة احتياطية</button>'+
+    '<div class="vg-note">نسيت كلمة السر؟ مفيش طريق تاني لفتح البيانات. النسخة الاحتياطية المشفرة بتفتح بنفس كلمة السر اللي اتعملت بيها.</div>');
+  var i=$('vgP');i.focus();
+  function go(){
+    var p=i.value||'';
+    if(!p){err('اكتب كلمة السر');return}
+    err('');$('vgGo').disabled=true;$('vgGo').textContent='بيفتح…';
+    var env=readEnv();
+    deriveKey(p,unb64(env.salt)).then(function(k){
+      return decryptStr(k,env.iv,env.ct).then(function(txt){
+        mem=JSON.parse(txt);key=k;curSalt=env.salt;
+        return idbPut(k).then(function(){startApp()});
+      });
+    }).catch(function(){
+      $('vgGo').disabled=false;$('vgGo').textContent='افتح';
+      err('كلمة السر غلط');
+      i.value='';i.focus();
+    });
+  }
+  $('vgGo').onclick=go;
+  i.addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+  $('vgRestore').onclick=restoreFlow;
+}
+
+/* ------------------------------------------------------- restore a file */
+function restoreFlow(){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='application/json,.json';
+  inp.onchange=function(){
+    var f=inp.files&&inp.files[0];if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      var obj=null;
+      try{obj=JSON.parse(rd.result)}catch(e){}
+      if(!obj||!obj.envelope){alert('الملف مش نسخة احتياطية صالحة');return}
+      var p=prompt('كلمة السر اللي اتعملت بيها النسخة دي');
+      if(!p)return;
+      var env=obj.envelope;
+      deriveKey(p,unb64(env.salt)).then(function(k){
+        return decryptStr(k,env.iv,env.ct).then(function(txt){
+          var back=JSON.parse(txt);
+          if(!back||!back.connect_ops_v1)throw new Error('bad');
+          mem=back;key=k;curSalt=env.salt;
+          return writeEnv().then(function(){
+            return idbPut(k).then(function(){
+              var salt2=rnd(16);curSalt=b64(salt2);
+              return deriveKey(p,salt2).then(function(k2){key=k2;return writeEnv()}).then(function(){
+                return idbPut(key).then(function(){location.reload()});
+              });
+            });
+          });
+        });
+      }).catch(function(){alert('كلمة السر غلط أو الملف تالف')});
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ----------------------------------------------------- settings section */
+window.VAULT.mountSettings=function(host){
+  if(!host)return;
+  host.innerHTML=
+    '<div class="hr-tiny"></div>'+
+    '<div class="xs" style="font-weight:800;margin:2px 2px 8px">التشفير</div>'+
+    '<div class="btnrow"><button class="btn" id="vgLock">🔒 اقفل</button>'+
+    '<button class="btn" id="vgChange">🔑 تغيير كلمة السر</button></div>'+
+    '<div class="btnrow" style="margin-top:8px"><button class="btn" id="vgBackup">⬇️ نسخة مشفرة</button>'+
+    '<button class="btn" id="vgRestore2">⬆️ استرجاع</button></div>'+
+    '<div class="xs muted" style="margin-top:8px;line-height:1.8">البيانات متشفرة على الجهاز بمفتاح من كلمة سرك. القفل بعد ٣٠ دقيقة بدون استخدام بيسألك كلمة السر تاني.</div>';
+  host.querySelector('#vgLock').onclick=function(){lockNow()};
+  host.querySelector('#vgChange').onclick=changeFlow;
+  host.querySelector('#vgBackup').onclick=function(){
+    try{
+      var f=window.VAULT.backupFile();
+      var blob=new Blob([JSON.stringify(f)],{type:'application/json'});
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='connect-one-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+    }catch(e){}
+  };
+  host.querySelector('#vgRestore2').onclick=restoreFlow;
+};
+function changeFlow(){
+  var oldP=prompt('كلمة السر الحالية');if(!oldP)return;
+  var newP=prompt('كلمة السر الجديدة (٨ حروف على الأقل)');if(!newP)return;
+  if(newP.length<8){alert('كلمة السر لازم ٨ حروف على الأقل');return}
+  if(newP!==prompt('تأكيد كلمة السر الجديدة')){alert('الكلمتين مش زي بعض');return}
+  var env=readEnv();
+  deriveKey(oldP,unb64(env.salt)).then(function(k){
+    return decryptStr(k,env.iv,env.ct).then(function(txt){
+      var data=JSON.parse(txt);
+      var salt=rnd(16),s64=b64(salt);
+      return deriveKey(newP,salt).then(function(k2){
+        return encryptStr(k2,JSON.stringify(data)).then(function(e){
+          rawSet(ENCKEY,JSON.stringify({v:2,iter:ITER,salt:s64,iv:e.iv,ct:e.ct}));
+          key=k2;curSalt=s64;mem=data;
+          return idbPut(k2).then(function(){alert('تم تغيير كلمة السر. النسخ الاحتياطية القديمة بتفتح بكلمة السر القديمة.')});
+        });
+      });
+    });
+  }).catch(function(){alert('كلمة السر الحالية غلط')});
+}
+
+/* ----------------------------------------------------------------- boot */
+function plaintextSnapshot(){
+  var out=[];
+  allKeys().forEach(function(k){
+    if(!k||k===ENCKEY||k===LASTMARK)return;
+    if(k.indexOf('connect_')!==0)return;
+    var v=rawGet(k);
+    if(v!==null)out.push({k:k,v:v});
+  });
+  return out;
+}
+function boot(){
+  if(!window.crypto||!crypto.subtle){
+    document.body.innerHTML='<div style="padding:40px 20px;text-align:center;font-family:sans-serif;direction:rtl;line-height:2">التطبيق محتاج يفتح من لينك https عشان التشفير يشتغل.<br>افتحه من connect-cont.com/connect-app/</div>';
+    return;
+  }
+  var env=readEnv();
+  if(env){
+    var last=+(rawGet(LASTMARK)||0);
+    idbGet().then(function(k){
+      if(k&&last&&Date.now()-last<IDLE_MS){
+        return decryptStr(k,env.iv,env.ct).then(function(txt){
+          mem=JSON.parse(txt);key=k;curSalt=env.salt;startApp();
+        }).catch(function(){return idbDel().then(showUnlock)});
+      }
+      showUnlock();
+    });
+    return;
+  }
+  var plain=plaintextSnapshot();
+  var hasData=plain.some(function(p){return p.k==='connect_ops_v1'});
+  showSetPass(hasData?'migrate':'new',plain);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
