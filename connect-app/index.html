@@ -226,14 +226,14 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 <div class="sheet" id="sheet" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
 
-<script src="photos.js?v=6"></script>
-<script src="sync.js?v=6"></script>
-<script src="cloud.js?v=6"></script>
+<script src="photos.js?v=8"></script>
+<script src="sync.js?v=8"></script>
+<script src="cloud.js?v=8"></script>
 <script>window.__APP_MAIN__=function(){
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD='2026-12-26 · 06:25 · باسورد واحد + كود استرجاع';
+var BUILD='2026-12-26 · 06:50 · دخول بحساب';
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -1114,7 +1114,6 @@ function openSettings(){
     '<div class="hr-tiny"></div>'+
     '<div class="row" style="gap:12px;align-items:center">'+avHTML(co)+
     '<div class="grow"><div class="t" style="font-size:14px;font-weight:800">'+esc(co?co.name:'خليل')+'</div><div class="d">'+esc(co?(co.role||'صاحب الشركة'):'صاحب الشركة')+' · شريك</div></div></div></div>';
-  body+='<div class="card pad" style="margin-bottom:12px"><div id="vaultBox"></div></div>';
   body+='<div class="card pad" style="margin-bottom:12px"><div id="cloudBox"></div></div>';
   body+='<div class="notice info" style="margin-bottom:14px"><span>💡</span><div>الأرقام دي بتتطبق على كل الشهور. أي تعديل بيأثر على الكشوف الجديدة.</div></div>';
   body+='<div class="two"><label class="f"><span>بدل اليوم العادي (ج.م)</span><input type="number" inputmode="decimal" id="f_day" value="'+(S.settings.dayAllowance||0)+'"></label>'+
@@ -1135,7 +1134,6 @@ function openSettings(){
   body+='<div class="xs muted" style="margin-top:6px;opacity:.7">نسخة التطبيق: '+BUILD+'</div>';
   var footer='<button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button>';
   openSheet('الإعدادات',body,footer);
-  try{if(window.VAULT&&VAULT.mountSettings)VAULT.mountSettings(el('vaultBox'))}catch(e){}
   try{if(window.CLOUD&&CLOUD.mountSettings)CLOUD.mountSettings(el('cloudBox'),function(){reloadFromStorage();try{closeSheet()}catch(e){}})}catch(e){}
 }
 function openStaff(){
@@ -2233,6 +2231,6 @@ render();
     }
   }catch(e){}
 };</script>
-<script src="vault.js?v=6"></script>
+<script src="vault.js?v=8"></script>
 </body>
 </html>
