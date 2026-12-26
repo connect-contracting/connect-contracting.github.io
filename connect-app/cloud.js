@@ -268,13 +268,14 @@ function mountSettings(host,after){
 
 /* called with the password just typed at sign-in: it becomes the data key */
 function afterSignIn(user,pw,after){
+  if(!V&&window.VAULT)V=window.VAULT;
   return unify(pw).then(function(r){
     if(!r.ok){
       alert(r.why==='old'?'باسورد البيانات القديم غلط — البيانات زي ما هي، جرّب تاني.'
                           :'مش قادر أفتح البيانات بالباسورد ده.');
       return {ok:false,why:r.why};
     }
-    if(!V.isOpen())V.start();
+    V.start();   /* opens the app; startApp is idempotent */
     return CLOUD.start(user).then(function(){
       lastSync(Date.now());
       if(after)after();
