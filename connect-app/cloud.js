@@ -72,58 +72,29 @@ function cerr(m){var e=$('cErr');if(e)e.textContent=m}
 
 /* --------------------------------------------------------------- sign in */
 function signInScreen(onDone){
-  gate('<div class="c-sub">سجّل الدخول عشان بياناتك تبقى على كل أجهزتك. الدخول ده لحسابك بس — تشفير البيانات بيفضل بكلمة السر بتاعتك.</div>'+
-    '<div class="c-lab">الإيميل</div><input id="cMail" type="email" autocomplete="username" placeholder="you@gmail.com">'+
-    '<div class="c-lab">كلمة سر الحساب</div><input id="cPass" type="password" autocomplete="current-password" placeholder="••••••••">'+
+  gate('<div class="c-lab">الإيميل</div><input id="cMail" type="email" autocomplete="username" placeholder="you@gmail.com">'+
+    '<div class="c-lab">الباسورد</div><input id="cPass" type="password" autocomplete="current-password" placeholder="••••••••">'+
     '<div class="c-err" id="cErr"></div>'+
-    '<button class="c-btn" id="cGo">دخول</button>'+
-    '<button class="c-btn ghost" id="cSignup">أول مرة؟ اعمل حساب</button>'+
-    '<button class="c-btn ghost" id="cSkip">استخدم على الجهاز ده بس</button>'+
-    '<button class="c-btn ghost" id="cForgot">نسيت الباسورد؟</button>'+
-    '<div class="c-note">الباسورد ده هو نفسه مفتاح تشفير البيانات. لو نسيته وعملت «نسيت كلمة السر» بالإيميل، الدخول هيرجع بس البيانات مش هتفتح — النسخة الاحتياطية المشفرة هي أمانك.</div>');
-  $('cForgot').onclick=function(){
-    gate('<div class="c-sub" style="color:#8c2f26;background:#fdf3f1;border:1px solid #efd3cf;border-radius:12px;padding:11px 12px;line-height:1.9;text-align:right">لو عملت إعادة تعيين للباسورد بالإيميل، الدخول بيرجع لكن البيانات القديمة مش هتفتح، لأن الباسورد القديم هو المفتاح. الطريق الآمن: استرجع من النسخة الاحتياطية المشفرة.</div>'+
-      '<button class="c-btn" id="cRestore3">⬆️ استرجاع نسخة احتياطية</button>'+
-      '<button class="c-btn ghost" id="cReset">ابعت إيميل إعادة التعيين على أي حال</button>'+
-      '<button class="c-btn ghost" id="cBack">رجوع</button>'+
-      '<div class="c-err" id="cErr"></div>');
-    $('cRestore3').onclick=function(){closeGate();if(V&&V.restoreFlow)V.restoreFlow()};
-    $('cReset').onclick=function(){
-      var m=(document.getElementById('cMail')||{}).value||prompt('الإيميل')||'';
-      if(!m){cerr('اكتب الإيميل');return}
-      load().then(function(){return fb.auth.sendPasswordResetEmail(A,m)}).then(function(){
-        cerr('');alert('اتبعت إيميل إعادة التعيين. افتكر: البيانات مش هتفتح بالباسورد الجديد لوحدها.');
-      }).catch(function(e){cerr(authMsg(e))});
-    };
-    $('cBack').onclick=function(){signInScreen(window.__cloudDone)};
-  };
+    '<button class="c-btn" id="cGo">تسجيل الدخول</button>'+
+    '<button class="c-btn ghost" id="cSignup">إنشاء حساب</button>');
+  var m=$('cMail'),pw=$('cPass');
+  function creds(){var e=m.value.trim(),p=pw.value;if(!e||!p){cerr('اكتب الإيميل والباسورد');return null}return {e:e,p:p}}
   $('cGo').onclick=function(){
-    var m=$('cMail').value.trim(),p=$('cPass').value;
-    if(!m||!p){cerr('اكتب الإيميل وكلمة السر');return}
+    var c=creds();if(!c)return;
     cerr('');$('cGo').disabled=true;$('cGo').textContent='بيدخل…';
-    load().then(function(){
-      return fb.auth.signInWithEmailAndPassword(A,m,p);
-    }).then(function(cred){
-      closeGate();if(onDone)onDone(cred.user,p);
-    }).catch(function(e){
-      $('cGo').disabled=false;$('cGo').textContent='دخول';
-      cerr(authMsg(e));
-    });
+    load().then(function(){return fb.auth.signInWithEmailAndPassword(A,c.e,c.p)})
+      .then(function(cred){closeGate();if(onDone)onDone(cred.user,c.p)})
+      .catch(function(e){$('cGo').disabled=false;$('cGo').textContent='تسجيل الدخول';cerr(authMsg(e))});
   };
   $('cSignup').onclick=function(){
-    var m=$('cMail').value.trim(),p=$('cPass').value;
-    if(!m||!p){cerr('اكتب الإيميل وكلمة السر الأول');return}
-    if(p.length<6){cerr('كلمة سر الحساب ٦ حروف على الأقل');return}
-    cerr('');$('cSignup').disabled=true;
-    load().then(function(){
-      return fb.auth.createUserWithEmailAndPassword(A,m,p);
-    }).then(function(cred){
-      closeGate();if(onDone)onDone(cred.user,p);
-    }).catch(function(e){
-      $('cSignup').disabled=false;cerr(authMsg(e));
-    });
+    var c=creds();if(!c)return;
+    if(c.p.length<6){cerr('الباسورد ٦ حروف على الأقل');return}
+    cerr('');$('cSignup').disabled=true;$('cSignup').textContent='بيعمل الحساب…';
+    load().then(function(){return fb.auth.createUserWithEmailAndPassword(A,c.e,c.p)})
+      .then(function(cred){closeGate();if(onDone)onDone(cred.user,c.p)})
+      .catch(function(e){$('cSignup').disabled=false;$('cSignup').textContent='إنشاء حساب';cerr(authMsg(e))});
   };
-  $('cSkip').onclick=function(){closeGate();if(onDone)onDone(null)};
+  if(m)m.focus();
 }
 function authMsg(e){
   var c=(e&&e.code)||'';
@@ -330,7 +301,11 @@ function mountSettings(host,after){
         }).catch(function(){box.innerHTML='<div class="xs muted">مش قادر أجيب الأجهزة</div>'});
       };
       body.querySelector('#cOut').onclick=function(){
-        CLOUD.signOut().then(function(){status('خرجت من الحساب. البيانات على الجهاز زي ما هي.');mountSettings(host,after)});
+        if(!confirm('خروج من الحساب؟ البيانات على الجهاز زي ما هي، وهتحتاج تدخل تاني.'))return;
+        CLOUD.signOut().then(function(){
+          if(V&&V.signOutLocal)V.signOutLocal();
+          else{status('خرجت من الحساب.');mountSettings(host,after)}
+        });
       };
     }
     function boot(user,after){
@@ -373,6 +348,11 @@ function updatePassword(oldP,newP){
 
 var CLOUD={
   cfg:CFG,
+  front:function(onDone){
+    return load().then(function(){signInScreen(onDone)}).catch(function(){
+      if(V&&V.localPasswordScreen)V.localPasswordScreen();
+    });
+  },
   afterSignIn:afterSignIn,
   updatePassword:updatePassword,
   mountSettings:mountSettings,
