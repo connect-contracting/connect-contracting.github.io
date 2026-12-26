@@ -270,8 +270,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2026-12-26 · 06:56 · رجوع';
-window.__VER__='20261226-0656';
+window.__BUILD__='2026-12-26 · 07:00 · كلمة السر';
+window.__VER__='20261226-0700';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -282,13 +282,13 @@ window.__VER__='20261226-0656';
 </script>
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=8"></script>
-<script src="cloud.js?v=10"></script>
+<script src="cloud.js?v=11"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2026-12-26 · 06:56 · رجوع');
+var BUILD=(window.__BUILD__||'2026-12-26 · 07:00 · كلمة السر');
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -2295,6 +2295,7 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
   chooseShow();
 })();
   window.__APP_RELOAD__=function(){try{reloadFromStorage()}catch(e){}};
+  window.__APP_SHEET__=openSheet;window.__APP_CLOSE_SHEET__=closeSheet;window.__APP_TOAST__=toast;
   try{
     if(window.CLOUD){
       CLOUD.attach(window.VAULT);
@@ -2308,6 +2309,6 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
     }
   }catch(e){}
 };</script>
-<script src="vault.js?v=12"></script>
+<script src="vault.js?v=13"></script>
 </body>
 </html>
