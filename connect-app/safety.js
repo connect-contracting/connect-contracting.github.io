@@ -80,6 +80,59 @@
       ['2026-12-30','زيت وفلتر · تيل أمامي · تيل خلفي',7550.0,330000,'صيانة 330,000 كم + تيل أمامي وخلفي (Mansour)']
     ] }
   ];
+  var LINKS = {
+ "حمادة": {
+  "medical": "https://drive.google.com/file/d/1i248m_ZIOORge5EVO1pCHVmGYljqqB9F/view",
+  "wah": "https://drive.google.com/file/d/11rk7JpViVgCNv6t4YuBGZ26zhSLN0QAs/view",
+  "firstaid": "https://drive.google.com/file/d/1wOUkzhfIeuksRtyj7oUBw2b8fxCZdn4a/view",
+  "fire": "https://drive.google.com/file/d/1PsupolkILCXC7IQJDEi47vaI96Z1AH7I/view",
+  "elec": "https://drive.google.com/file/d/11nWcomIfdwQjShCHHUCrPFDf6W1vCyR5/view",
+  "risk": "https://drive.google.com/file/d/1nN_6QGsbYn2C8h6AbDQS49IT2tRlrn1f/view",
+  "rdt": "https://drive.google.com/file/d/1TMcl6PiL3Gu0q4Pp8MZwixsXVawellKg/view"
+ },
+ "علام": {
+  "medical": "https://drive.google.com/file/d/1F7oqxl4EVN6qQyBjeq5PXr-qJAcpwG35/view",
+  "wah": "https://drive.google.com/file/d/1PD1PqW4U13pohhfcvzGPgrKZc0WXCp4O/view",
+  "firstaid": "https://drive.google.com/file/d/12cIx4o7iGu6eM0fWGZ63zI5h6kYHCRya/view",
+  "fire": "https://drive.google.com/file/d/1uxz7I86lDo67ZqYOUpT3Bl-YXPsMjY-s/view",
+  "elec": "https://drive.google.com/file/d/1BdncegDkuav0So0-uarh5vlfxkfzdDbT/view",
+  "risk": "https://drive.google.com/file/d/1rVmKjyg_rz7LmrTM-xYCwL6BcWR8LaCX/view",
+  "rdt": "https://drive.google.com/file/d/1DYvSLINGNW1d-5FGYR4L06lMvzNrHVBe/view"
+ },
+ "زياد": {
+  "medical": "https://drive.google.com/file/d/197J4J6ppdJu4DUJChwT2SddgdKJIwDGn/view",
+  "wah": "https://drive.google.com/file/d/1Vf2_5-I-jiUXagpDN4lJ8kB4Aw13QSeN/view",
+  "rdt": "https://drive.google.com/file/d/1sdbIunEoc1Ei2cN1qUuhtSYDiNPMRBQ3/view"
+ },
+ "عبدالعليم": {
+  "medical": "https://drive.google.com/file/d/1Gi4nQNH1grYGwd60JzHLtwdTZ2uuFLda/view",
+  "wah": "https://drive.google.com/file/d/1SvNyMaNNscAtajbjFpevGgkN-6y0KuO5/view",
+  "rdt": "https://drive.google.com/file/d/13ANzyhlbWk2v2cMqNIT1fFysgBoHb-Rh/view"
+ },
+ "عبدالدايم": {
+  "medical": "https://drive.google.com/file/d/1QtYzhEhooDOS27ZNUp5OyescnpdweFY8/view",
+  "wah": "https://drive.google.com/file/d/1j9NA90LLqmRHRGAsZ_uHS9iNMoGo2_Qd/view"
+ },
+ "طه": {
+  "medical": "https://drive.google.com/file/d/1cNlHOcYJPXHZtjQca4Pqm20jSMx5KOJz/view",
+  "wah": "https://drive.google.com/file/d/1JGrYAALNHbhbHGtu2PsgA7v90vvOPBHn/view",
+  "rdt": "https://drive.google.com/file/d/1BRMvlL71VYRKiwKG9KB4QLmEEHvuITeC/view"
+ },
+ "كريم": {
+  "medical": "https://drive.google.com/file/d/1T5qKF81oaFTxqJ7VMuhLG5IrPYfgMVII/view",
+  "wah": "https://drive.google.com/file/d/1G8O1b9bKKUqPw5k2D8h0ROCwJLhyqsqV/view",
+  "rdt": "https://drive.google.com/file/d/1ssmfjczv_McfRRIzfg5bvx2ec-FyJM75/view"
+ },
+ "عبدالغني": {
+  "medical": "https://drive.google.com/file/d/17EI89hdO24eHkuIkeNMsfiR8Gwui_vgD/view",
+  "ddc": "https://drive.google.com/file/d/1mCYN5i6ZfAeoa_CP3S8RXz7BUTs7zJrq/view",
+  "rdt": "https://drive.google.com/file/d/1GpJsRuX3XuhauCZldBwuPvjt_3htIWug/view"
+ },
+ "عصام": {
+  "medical": "https://drive.google.com/file/d/1J5DfAF_Z0_4-9OR7j1nk580YaE2hf6q-/view",
+  "ddc": "https://drive.google.com/file/d/1RrA871qTYtHFQR52sIzWKgXfqaT6EImX/view"
+ }
+};
   function norm(s){return String(s||'').replace(/[\s\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
   function findStaff(b,keys){
     var list=b.staff?b.staff():[];
@@ -136,7 +189,21 @@
     });
     if(changed) save(cur);
   }
-  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ dropRemoved(); seedOnce(); }catch(e){} }, ms); });
+  function migrateLinks(){
+    var b=bridge(); if(!b) return;
+    var cur=data(), changed=false;
+    Object.keys(LINKS).forEach(function(key){
+      var s2=findStaff(b,[key]);
+      var id=s2?s2.id:('sfx_'+norm(key).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
+      var rec=cur[id]; if(!rec) return;
+      rec.links=rec.links||{};
+      var m=LINKS[key];
+      for(var k in m){ if(rec.links[k]!==m[k]){ rec.links[k]=m[k]; changed=true; } }
+      cur[id]=rec;
+    });
+    if(changed) save(cur);
+  }
+  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ dropRemoved(); seedOnce(); migrateLinks(); }catch(e){} }, ms); });
 
 
   function kindOf(role) {
