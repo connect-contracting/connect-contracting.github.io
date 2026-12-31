@@ -509,6 +509,7 @@ window.__CT_BRIDGE = {
     return added;
   },
   setOdo: function (carId, km) { var c = carById(carId); if (c && +km > 0) { c.odo = +km; try { save(); } catch (e) {} } },
+  setPapers: function (carId, list) { var c = carById(carId); if (c && list && list.length) { c.papers = list; try { save(); } catch (e) {} } },
   seedDone: function () { return !!(S.flags && S.flags.safetySeed1); },
   markSeed: function () { S.flags = S.flags || {}; S.flags.safetySeed1 = 1; try { save(); } catch (e) {} }
 };
@@ -826,6 +827,10 @@ function viewCars(){
     });
     h+='</div>';
     h+='<div class="xs muted" style="margin-top:6px">صيانة '+money(mt)+' · بنزين '+money(ft)+'</div>';
+    if(c.papers&&c.papers.length){
+      h+='<div style="margin-top:8px;border-top:1px dashed #eee;padding-top:8px"><div style="font-weight:800;margin-bottom:4px">📄 أوراق العربية</div>'+
+        c.papers.map(function(p){return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0"><span style="color:var(--muted)">'+esc(p.t||'')+'</span><b>'+esc(p.d||'')+'</b></div>'}).join('')+'</div>';
+    }
     h+='</div>';
   });
   h+='<div class="chips" style="margin-top:14px">'+['all'].concat(S.cars.map(function(c){return c.id})).map(function(id){
