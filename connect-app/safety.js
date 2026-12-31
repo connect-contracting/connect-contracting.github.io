@@ -28,6 +28,7 @@
     ]
   };
   var LABEL = { ok: 'ساري', warn: 'قرب يخلص', bad: 'منتهي' };
+  var KINDNAME = { rigger: 'ريجر', lead: 'تيم ليدر', driver: 'سواق' };
 
   function bridge() { return window.__CT_BRIDGE || null; }
   function staff() { var b = bridge(); return b ? b.staff() : []; }
@@ -129,7 +130,7 @@
       var chips = x.st.rows.map(function (r) { return chip(r.st.level, r.req.t + ': ' + r.st.text); }).join('');
       return '<div style="padding:10px 0;border-top:1px solid rgba(0,0,0,.07)">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
-        '<span style="font-weight:800;font-size:13.5px">' + (x.p.name || '') + ' <span class="xs muted" style="font-weight:600;font-size:11px">' + (x.p.role || '') + '</span></span>' +
+        '<span style="font-weight:800;font-size:13.5px">' + (x.p.name || '') + ' <span class="xs muted" style="font-weight:600;font-size:11px">' + (KINDNAME[x.st.kind] || x.p.role || '') + '</span></span>' +
         '<button class="btn" data-sf-edit="' + x.p.id + '" style="padding:5px 10px;font-size:12px">تعديل</button></div>' +
         '<div style="margin-top:4px">' + chips + '</div></div>';
     }).join('');
