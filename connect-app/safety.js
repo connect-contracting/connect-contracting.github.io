@@ -1,7 +1,7 @@
 /* السلامة — متطلبات لكل وظيفة، كل متطلب له تاريخ وتجديد وحالة محسوبة.
    البيانات في حالة التطبيق نفسها (S.safety) عن طريق جسر في index.html،
    فبتتزامن مع الحساب. كارت صغير على الرئيسية + لوحة واحدة، مفيش شاشات زيادة.
-   ريجر: ميديكال + WAH + RDT. تيم ليدر: نفس التلاتة + إسعافات أولية + حريق + كهرباء + ريسك. */
+   ريجر: ميديكال + WAH + RDT. تيم ليدر: نفس التلاتة + إسعافات أولية + حريق + كهرباء + ريسك. سواق: ميديكال + RDT + DDC كل سنتين. */
 
 (function () {
   'use strict';
@@ -9,17 +9,22 @@
   var REQS = {
     rigger: [
       { k: 'medical', t: 'ميديكال', months: 12 },
-      { k: 'wah', t: 'كورس WAH', months: 12 },
+      { k: 'wah', t: 'كورس WAH', months: 24 },
       { k: 'rdt', t: 'تحليل RDT', from: 'medical', after: 6 }
+    ],
+    driver: [
+      { k: 'medical', t: 'ميديكال', months: 12 },
+      { k: 'rdt', t: 'تحليل RDT', from: 'medical', after: 6 },
+      { k: 'ddc', t: 'كورس سواقة DDC', months: 24 }
     ],
     lead: [
       { k: 'medical', t: 'ميديكال', months: 12 },
-      { k: 'wah', t: 'كورس WAH', months: 12 },
+      { k: 'wah', t: 'كورس WAH', months: 24 },
       { k: 'rdt', t: 'تحليل RDT', from: 'medical', after: 6 },
-      { k: 'firstaid', t: 'إسعافات أولية', months: 12 },
-      { k: 'fire', t: 'حريق', months: 12 },
-      { k: 'elec', t: 'كهرباء', months: 12 },
-      { k: 'risk', t: 'ريسك', months: 12 }
+      { k: 'firstaid', t: 'إسعافات أولية', months: 24 },
+      { k: 'fire', t: 'حريق', months: 24 },
+      { k: 'elec', t: 'كهرباء', months: 24 },
+      { k: 'risk', t: 'ريسك', months: 24 }
     ]
   };
   var LABEL = { ok: 'ساري', warn: 'قرب يخلص', bad: 'منتهي' };
@@ -33,6 +38,7 @@
     role = role || '';
     if (/ريجر|rigger/i.test(role)) return 'rigger';
     if (/تيم ليدر|قائد فريق|team ?lead/i.test(role)) return 'lead';
+    if (/سواق|driver/i.test(role)) return 'driver';
     return null;
   }
   function parse(iso) { var t = Date.parse(iso || ''); return isFinite(t) ? t : null; }
@@ -122,7 +128,7 @@
     wrap.innerHTML = '<div style="background:#fff;width:100%;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
       '<b style="font-size:15px">السلامة</b><button class="btn" data-sf="close" style="padding:6px 12px;font-size:12.5px">إغلاق</button></div>' +
-      '<div class="xs muted" style="margin-bottom:6px;font-size:11.5px">ميديكال وWAH سنة · RDT بعد ٦ شهور من الميديكال · الليد: إسعافات أولية وحريق وكهرباء وريسك</div>' +
+      '<div class="xs muted" style="margin-bottom:6px;font-size:11.5px">ميديكال سنة · RDT بعد ٦ شهور من الميديكال · كل الكورسات سنتين</div>' +
       (body || '<div class="xs muted">مفيش حد متسجل ريجر أو تيم ليدر.</div>') + '</div>';
     document.body.appendChild(wrap);
   }
