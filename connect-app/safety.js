@@ -36,10 +36,9 @@
 
   function kindOf(role) {
     role = role || '';
-    if (/ريجر|rigger/i.test(role)) return 'rigger';
     if (/تيم ليدر|قائد فريق|team ?lead/i.test(role)) return 'lead';
     if (/سواق|driver/i.test(role)) return 'driver';
-    return null;
+    return 'rigger'; /* الفني هو الريجر، وكل حد في الفريق بيتحسب تحت التلاتة */
   }
   function parse(iso) { var t = Date.parse(iso || ''); return isFinite(t) ? t : null; }
   function addMonths(iso, m) { var t = parse(iso); if (t == null) return null; var d = new Date(t); d.setMonth(d.getMonth() + m); return d.getTime(); }
