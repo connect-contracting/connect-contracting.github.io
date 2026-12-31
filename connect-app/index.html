@@ -491,6 +491,11 @@ function save(){
     S.updatedAt=Date.now();VAULT.set(KEY,JSON.stringify(S));
   }catch(e){toast('مش قادر أحفظ على الجهاز')}
 }
+window.__CT_BRIDGE = {
+  staff: function () { return (S.staff || []).map(function (p) { return { id: p.id, name: p.name, role: p.role || "", photo: p.photo || null }; }); },
+  safety: function () { return S.safety || {}; },
+  setSafety: function (v) { S.safety = v || {}; try { save(); } catch (e) {} }
+};
 function avHTML(p,extra){
   var cls='av'+(extra?' '+extra:'');
   if(!p)return '<div class="'+cls+'">؟</div>';
@@ -2311,5 +2316,6 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
 };</script>
 <script src="vault.js?v=14"></script>
 <script src="wh.js?v=3"></script>
+<script src="safety.js?v=1"></script>
 </body>
 </html>
