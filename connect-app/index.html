@@ -494,7 +494,23 @@ function save(){
 window.__CT_BRIDGE = {
   staff: function () { return (S.staff || []).map(function (p) { return { id: p.id, name: p.name, role: p.role || "", photo: p.photo || null }; }); },
   safety: function () { return S.safety || {}; },
-  setSafety: function (v) { S.safety = v || {}; try { save(); } catch (e) {} }
+  setSafety: function (v) { S.safety = v || {}; try { save(); } catch (e) {} },
+  cars: function () { return (S.cars || []).map(function (c) { return { id: c.id, plate: c.plate || '', driver: c.driver || '', odo: +c.odo || 0 }; }); },
+  addMaint: function (list) {
+    var added = 0;
+    (list || []).forEach(function (r) {
+      if (!r || !r.carId) return;
+      var dup = (S.maintenance || []).some(function (m) { return m.carId === r.carId && m.date === r.date && (+m.km || 0) === (+r.km || 0); });
+      if (dup) return;
+      S.maintenance.push({ id: uid('m'), carId: r.carId, types: r.types || [], type: r.type || '', date: r.date, km: +r.km || 0, cost: +r.cost || 0, note: r.note || '', createdAt: Date.now() });
+      added++;
+    });
+    if (added) { try { save(); } catch (e) {} }
+    return added;
+  },
+  setOdo: function (carId, km) { var c = carById(carId); if (c && +km > 0) { c.odo = +km; try { save(); } catch (e) {} } },
+  seedDone: function () { return !!(S.flags && S.flags.safetySeed1); },
+  markSeed: function () { S.flags = S.flags || {}; S.flags.safetySeed1 = 1; try { save(); } catch (e) {} }
 };
 function avHTML(p,extra){
   var cls='av'+(extra?' '+extra:'');
