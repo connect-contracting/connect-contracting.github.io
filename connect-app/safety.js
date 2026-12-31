@@ -402,9 +402,15 @@
 
   function panel() {
     var old = document.getElementById('sfPanel'); if (old) old.remove();
-    var list = people();
+    var list = people(), d0 = data();
     var body = list.map(function (x) {
-      var chips = x.st.rows.map(function (r) { return chip(r.st.level, r.req.t + ': ' + r.st.text); }).join('');
+      var lk = (d0[x.p.id] || {}).links || {};
+      var chips = x.st.rows.map(function (r) {
+        var href = lk[r.req.k];
+        var c = chip(r.st.level, r.req.t + ': ' + r.st.text + (href ? ' 🔗' : ''));
+        if (!href) return c;
+        return '<a href="' + String(href).replace(/"/g, '%22') + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">' + c + '</a>';
+      }).join('');
       return '<div style="padding:10px 0;border-top:1px solid rgba(0,0,0,.07)">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' +
         '<span style="font-weight:800;font-size:13.5px">' + (x.p.name || '') + ' <span class="xs muted" style="font-weight:600;font-size:11px">' + (KINDNAME[x.st.kind] || x.p.role || '') + '</span></span>' +
