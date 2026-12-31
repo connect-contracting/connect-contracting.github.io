@@ -46,7 +46,6 @@
     { k:['كريم'], name:'', kind:'rigger', d:{ medical:'2026-04-10',wah:'2026-04-11',rdt:'2026-08-22' } },
     { k:['عبدالغني','عبد الغني','عبدالغنى'], name:'', kind:'driver', d:{ medical:'2026-03-25',ddc:'2025-02-23',rdt:'2026-12-29' } },
     { k:['عصام'], name:'', kind:'driver', d:{ medical:'2026-08-22',ddc:'2026-08-24' } },
-    { k:['أحمد عادل','احمد عادل'], name:'أحمد عادل السيد', kind:'rigger', d:{ medical:'2025-09-12',wah:'2025-09-12' } }
   ];
   var SEED_CARS = [
     { k:'9341', odo:54099, papers:[{t:'رخصة العربية',d:'تنتهي 23/01/2029'},{t:'انتهاء التعاقد',d:'01/01/2028'},{t:'تركيب GPS',d:'26/01/2026 · 5,557.50 ج.م'},{t:'توكيل بيع (من محمود لأيمن وعصام)',d:'موجود في الفولدر'}], mnt:[
@@ -128,7 +127,16 @@
     }
     b.markSeed();
   }
-  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ seedOnce(); }catch(e){} }, ms); });
+  function dropRemoved(){
+    var b=bridge(); if(!b) return;
+    var cur=data(), changed=false;
+    Object.keys(cur).forEach(function(id){
+      var r=cur[id]||{};
+      if(/^sfx_/.test(id)||/أحمد عادل|احمد عادل/.test(r.name||'')){ delete cur[id]; changed=true; }
+    });
+    if(changed) save(cur);
+  }
+  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ dropRemoved(); seedOnce(); }catch(e){} }, ms); });
 
 
   function kindOf(role) {
