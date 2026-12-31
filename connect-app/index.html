@@ -1162,22 +1162,31 @@ function openResetSheet(step){
   var body='';
   if(step===2){
     body+='<div class="card pad" style="border:1px solid #efd3cf;background:#fdf0ee;margin-bottom:12px"><div style="font-weight:800;color:#a3281f;font-size:14px">ده آخر تأكيد</div><div class="xs" style="margin-top:5px;color:#7a3a34;line-height:1.7">بعد المسح مفيش رجوع غير من النسخة اللي هتتحفظ دلوقتي.</div></div>';
-    body+='<div class="card pad"><div class="xs muted" style="line-height:1.9">هيتحفظ ملف نسخة احتياطية على الجهاز الأول، وبعده يتمسح:<br>• أيام البلانة<br>• المرتبات والبدلات والبونص<br>• صيانة العربيات<br>• المصروفات<br>• الإيداعات</div></div>';
-    body+='<button class="btn wide" data-act="reset-go" style="margin-top:12px;background:#a3281f;border-color:#a3281f;color:#fff;font-weight:800">امسح كل البيانات دلوقتي</button>';
+    body+='<div class="card pad"><div class="xs" style="line-height:1.9"><b>هيتمسح:</b><br>• أيام البلانة والخطط اليومية<br>• المرتبات والبدلات والبونص<br>• المصروفات<br>• الإيداعات<br>• أي صيانة اتسجلت بالتجربة (مش المستوردة)</div>'+
+      '<div class="xs" style="line-height:1.9;margin-top:8px;color:#1e7b4d"><b>هيفضل زي ما هو:</b><br>• الفريق وكل تعديلاته<br>• العربيات مع تاريخ الصيانة المستورد والعداد<br>• أرصدة QNB و CIB<br>• السيفتي والإعدادات</div></div>';
+    body+='<div class="xs muted" style="margin:10px 2px 0;line-height:1.7">هيتحفظ ملف نسخة احتياطية على الجهاز الأول، وتقدر ترجع منه أي وقت.</div>';
+    body+='<button class="btn wide" data-act="reset-go" style="margin-top:12px;background:#a3281f;border-color:#a3281f;color:#fff;font-weight:800">امسح شغل التجربة دلوقتي</button>';
+    body+='<button class="btn wide" data-act="reset-all" style="margin-top:8px">تصفير كامل (مصنع) — يمسح كل حاجة</button>';
     body+='<button class="btn wide" data-act="reset-back" style="margin-top:8px">رجوع</button>';
     openSheet('تصفير البيانات — تأكيد',body,'');
     return;
   }
   body+='<div class="card pad" style="border:1px solid #efd3cf;background:#fdf7f6">'+
     '<div style="font-weight:800;font-size:15px;color:#a3281f">تصفير البيانات</div>'+
-    '<div class="xs" style="margin:6px 2px 0;color:#7a3a34;line-height:1.9">هيمسح كل حاجة على الجهاز ده:<br>• أيام البلانة<br>• المرتبات والبدلات والبونص<br>• صيانة العربيات<br>• المصروفات<br>• الإيداعات</div>'+
+    '<div class="xs" style="margin:6px 2px 0;color:#7a3a34;line-height:1.9">هيمسح شغل التجربة بس:<br>• أيام البلانة والخطط اليومية<br>• المرتبات والبدلات والبونص<br>• المصروفات<br>• الإيداعات<br>• أي صيانة اتسجلت بالتجربة</div>'+
     '<div class="xs" style="margin:9px 2px 0;color:#2f7d5b;font-weight:700;line-height:1.7">قبل أي مسح، التطبيق بيحفظ نسخة احتياطية تلقائيًا وتقدر ترجعها من «⬆️ استرجاع نسخة».</div>'+
-    '<div class="xs muted" style="margin:9px 2px 0;line-height:1.7">الفريق والعربيات المسجلة والإعدادات ورمز الدخول مش هيتمسحوا. كله على الجهاز — مفيش حاجة بتتمسح من أي مكان تاني.</div></div>';
+    '<div class="xs" style="margin:9px 2px 0;color:#1e7b4d;font-weight:700;line-height:1.8">اللي هيفضل: الفريق وتعديلاته، العربيات مع تاريخ الصيانة المستورد والعداد (329,924 و 54,099)، أرصدة QNB و CIB، السيفتي، الإعدادات ورمز الدخول.</div></div>';
   body+='<button class="btn wide" data-act="reset-step2" style="margin-top:12px;background:#a3281f;border-color:#a3281f;color:#fff;font-weight:800">فاهم — كمّل</button>';
   openSheet('تصفير البيانات',body,'');
 }
-function resetData(){
+function resetData(full){
   var keep=JSON.parse(JSON.stringify(S.settings||{}));
+  var keepStaff=JSON.parse(JSON.stringify(S.staff||[]));
+  var keepCars=JSON.parse(JSON.stringify(S.cars||[]));
+  var keepMnt=JSON.parse(JSON.stringify((S.maintenance||[]).filter(function(m){return m.link})));
+  var keepAcc=JSON.parse(JSON.stringify(S.accounts||[]));
+  var keepSafety=JSON.parse(JSON.stringify(S.safety||{}));
+  var keepFlags=JSON.parse(JSON.stringify(S.flags||{}));
   try{autoBackupRun(true)}catch(e){}
   var payload={app:'connect-app',exportedAt:new Date().toISOString(),beforeReset:true,state:S};
   var name='connect-backup-before-reset-'+todayISO()+'.json';
@@ -1187,6 +1196,14 @@ function resetData(){
     if(finished)return; finished=true;
     var fresh=defaultState();
     fresh.settings=Object.assign({},fresh.settings,keep);
+    if(!full){
+      fresh.staff=keepStaff;
+      fresh.cars=keepCars;
+      fresh.maintenance=keepMnt;
+      fresh.accounts=keepAcc;
+      fresh.safety=keepSafety;
+      fresh.flags=keepFlags;
+    }
     fresh.lastAutoBackupAt=Date.now();
     S=fresh;
     try{VAULT.del(KEY+'_prev')}catch(e){}
@@ -2254,7 +2271,8 @@ document.addEventListener('click',function(ev){
     case 'reset-start': openResetSheet(1); break;
     case 'reset-step2': openResetSheet(2); break;
     case 'reset-back': openResetSheet(1); break;
-    case 'reset-go': resetData(); break;
+    case 'reset-go': resetData(false); break;
+    case 'reset-all': if(confirm('تصفير كامل: هيتمسح الفريق والعربيات والأرصدة والسيفتي كمان. متأكد؟')) resetData(true); break;
     case 'plan-share': openPlanShare(id); break;
     case 'plan-do-share': sharePlanText(planMessage(id||_planDate)); break;
     case 'plan-copy': copyPlanText(planMessage(id||_planDate)); break;
