@@ -970,11 +970,16 @@ function viewExpenses(){
 }
 
 /* ------------------------------------------------------------------ sheet */
+/* الشيت المفتوح بيتسجل في الهاش، فالريفريش بيرجع لنفس المكان. */
+var SHEETKEY=null;
+function sheetHash(){var base=(U.tab||'home')+'/'+(U.month||thisMonth());
+ if(!SHEETKEY)return base;
+ return base+'/s/'+SHEETKEY.act+(SHEETKEY.id?'/'+encodeURIComponent(SHEETKEY.id):'')}
 function openSheet(title,body,footer){
   var s=el('sheet');
   s.innerHTML='<div class="grab"></div><div class="sheet-h"><b>'+title+'</b><div class="grow"></div><button class="iconbtn" data-act="close" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sheet-b">'+body+'</div>'+(footer?'<div class="sheet-f">'+footer+'</div>':'');
   s.classList.add('on');el('scrim').classList.add('on');
-  try{history.pushState({k:'sheet'},'','#'+(location.hash||'').replace(/^#/,''))}catch(e){}
+  try{history.pushState({k:'sheet'},'','#'+sheetHash())}catch(e){}
 }
 function sheetOpen(){return el('sheet').classList.contains('on')}
 function hideSheet(){el('sheet').classList.remove('on');el('scrim').classList.remove('on')}
@@ -1997,6 +2002,7 @@ document.addEventListener('click',function(ev){
   var b=ev.target.closest?ev.target.closest('[data-act],[data-tab],[data-mo]'):null;
   if(!b)return;
   var act=b.getAttribute('data-act'),id=b.getAttribute('data-id');
+  SHEETKEY=/^(add|edit)-(day|exp|mnt|dep)$/.test(act||'')||act==='set-odo'||act==='set-bal'?{act:act,id:id||null}:null;
   if(b.hasAttribute('data-tab')){U.tab=b.getAttribute('data-tab');render();try{history.pushState({k:'tab',tab:U.tab},'','#'+U.tab)}catch(e){}return}
   if(b.hasAttribute('data-mo')){U.month=monthAdd(U.month,parseInt(b.getAttribute('data-mo'),10));render();return}
   var sh=el('sheet');
@@ -2277,7 +2283,9 @@ window.addEventListener('pageshow',function(){checkImportURL()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkImportURL()});
 PENDING_IMPORT=readImportPayload();
 if(PENDING_IMPORT&&PENDING_IMPORT.items&&PENDING_IMPORT.items.length)cleanImportURL();
-try{history.replaceState({k:'choose'},'','#choose')}catch(e){}
+var __h0=(location.hash||'').replace(/^#/,'');
+var __sec=/^(home|days|pay|cars|exp|dep)(\/|$)/.test(__h0);
+try{history.replaceState({k:__sec?'admin':'choose'},'','#'+(__sec?__h0:'choose'))}catch(e){}
 render();
 /* one chooser per app open: pick التراكر or الإدارة, and come back with one tap.
    Each screen keeps a history entry, so the phone's back button walks the app
@@ -2297,8 +2305,25 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
   };
   var s2=document.getElementById('btnSections');
   if(s2)s2.onclick=function(){if(chooseOn())return;chooseShow();try{history.pushState({k:'choose'},'','#choose')}catch(e){}};
-  chooseShow();
+  if(!__sec)chooseShow();
 })();
+(function(){try{
+  var m=(location.hash||'').match(/\/s\/([a-z-]+)(?:\/([^\/]+))?/);if(!m)return;
+  var a=m[1],i=m[2]?decodeURIComponent(m[2]):null;SHEETKEY={act:a,id:i};
+  function has(arr){return (arr||[]).some(function(x){return x.id===i})}
+  setTimeout(function(){try{
+    if(a==='add-day')openWorkday();
+    else if(a==='edit-day'){if(has(S.workdays))openWorkday(i);}
+    else if(a==='add-exp')openExpense();
+    else if(a==='edit-exp'){if(has(S.expenses))openExpense(i);}
+    else if(a==='add-mnt')openMaint();
+    else if(a==='edit-mnt'){if(has(S.maintenance))openMaint(i);}
+    else if(a==='add-dep')openDeposit();
+    else if(a==='edit-dep'){if(has(S.deposits))openDeposit(i);}
+    else if(a==='set-odo'){if(carById(i))openOdo(i);}
+    else if(a==='set-bal'){if(accById(i))openBalance(i);}
+  }catch(e){}},80);
+}catch(e){}})();
   window.__APP_RELOAD__=function(){try{reloadFromStorage()}catch(e){}};
   window.__APP_SHEET__=openSheet;window.__APP_CLOSE_SHEET__=closeSheet;window.__APP_TOAST__=toast;
   try{
@@ -2316,6 +2341,6 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
 };</script>
 <script src="vault.js?v=14"></script>
 <script src="wh.js?v=3"></script>
-<script src="safety.js?v=1"></script>
+<script src="safety.js?v=2"></script>
 </body>
 </html>
