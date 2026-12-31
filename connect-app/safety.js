@@ -46,7 +46,7 @@
     { k:['طه'], name:'', kind:'rigger', d:{ medical:'2026-09-25',wah:'2025-09-30',rdt:'2026-02-15' } },
     { k:['كريم'], name:'', kind:'rigger', d:{ medical:'2026-04-10',wah:'2026-04-11',rdt:'2026-08-22' } },
     { k:['عبدالغني','عبد الغني','عبدالغنى'], name:'', kind:'driver', d:{ medical:'2026-03-25',ddc:'2025-02-23',rdt:'2026-12-29',licence:'2029-05-21' } },
-    { k:['عصام'], name:'', kind:'driver', d:{ medical:'2026-08-22',ddc:'2026-08-24',licence:'2029-07-03' } },
+    { k:['عصام'], name:'', kind:'driver', d:{ medical:'2026-08-22',ddc:'2026-08-24',licence:'2032-07-02' } },
   ];
   var SEED_CARS = [
     { k:'9341', odo:54099, papers:[{t:'رخصة العربية',d:'تنتهي 23/01/2029'},{t:'انتهاء التعاقد',d:'01/01/2028'},{t:'تركيب GPS',d:'26/01/2026'},{t:'توكيل بيع (من محمود لأيمن وعصام)',d:'موجود في الفولدر'}], mnt:[
@@ -241,14 +241,6 @@
     if(changed) save(cur);
     var FOLDER='https://drive.google.com/drive/folders/10Crj2C1m0ZIwQvhd2gvG-e438f1ZJwYK';
     SEED_STAFF.forEach(function(sp){
-      if(!sp.d || !sp.d.licence) return;
-      var s3=findStaff(b,sp.k);
-      var id3=s3?s3.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
-      var rec3=cur[id3]; if(!rec3) return;
-      rec3.flags=rec3.flags||{}; rec3.flags.licence=1;
-      cur[id3]=rec3;
-    });
-    SEED_STAFF.forEach(function(sp){
       var s2=findStaff(b,sp.k);
       var id2=s2?s2.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
       var rec2=cur[id2]; if(!rec2) return;
@@ -298,8 +290,8 @@
       var id4=s4?s4.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
       var r4=cur[id4]; if(!r4) return;
       if(!r4.licence){ r4.licence=sp.d.licence; changed=true; }
-      r4.flags=r4.flags||{};
-      if(!r4.flags.licence){ r4.flags.licence=1; changed=true; }
+      if(r4.licence==='2029-07-03'&&sp.d.licence==='2032-07-02'){ r4.licence='2032-07-02'; changed=true; }
+      if(r4.flags&&r4.flags.licence){ delete r4.flags.licence; changed=true; }
       cur[id4]=r4;
     });
     if(changed) save(cur);
@@ -433,8 +425,7 @@
       var lk = (d0[x.p.id] || {}).links || {};
       var chips = x.st.rows.map(function (r) {
         var href = lk[r.req.k];
-        var flag = ((d0[x.p.id] || {}).flags || {})[r.req.k];
-        var c = chip(r.st.level, r.req.t + ': ' + r.st.text + (flag ? ' · تحت المراجعة' : '') + (href ? ' 🔗' : ''));
+        var c = chip(r.st.level, r.req.t + ': ' + r.st.text + (href ? ' 🔗' : ''));
         if (!href) return c;
         return '<a href="' + String(href).replace(/"/g, '%22') + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">' + c + '</a>';
       }).join('');
