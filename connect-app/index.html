@@ -805,6 +805,15 @@ function viewPay(){
 }
 
 /* ------------------------------------------------------------------ cars */
+function paperChip(p){
+  if(!p||!p.due) return '';
+  var t=Date.parse(p.due); if(!isFinite(t)) return '';
+  var days=Math.round((t-Date.now())/864e5), w=+p.warn||30;
+  var bg=days<0?'#fdecea':days<=w?'#fff4e0':'#e8f5ee';
+  var fg=days<0?'#c0392b':days<=w?'#a8650f':'#1e7b4d';
+  var txt=days<0?'منتهي':days<=w?('باقي '+days+' يوم'):'ساري';
+  return '<span style="background:'+bg+';color:'+fg+';font-weight:800;font-size:10.5px;padding:2px 7px;border-radius:999px;margin-inline-start:6px">'+txt+'</span>';
+}
 function viewCars(){
   var h='<div class="hd"><h2>🚗 العربيات</h2><button class="lnk" data-act="add-mnt">+ صيانة</button></div>';
   S.cars.forEach(function(c){
@@ -831,7 +840,7 @@ function viewCars(){
     h+='<div class="xs muted" style="margin-top:6px">'+(mt?'صيانة '+money(mt)+' · ':'')+'بنزين '+money(ft)+'</div>';
     if(c.papers&&c.papers.length){
       h+='<div style="margin-top:8px;border-top:1px dashed #eee;padding-top:8px"><div style="font-weight:800;margin-bottom:4px">📄 أوراق العربية</div>'+
-        c.papers.map(function(p){var v=esc(p.d||'');var val=p.link?'<a href="'+esc(p.link)+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dashed #bbb">'+v+' 🔗</a>':'<b>'+v+'</b>';return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0"><span style="color:var(--muted)">'+esc(p.t||'')+'</span>'+val+'</div>'}).join('')+'</div>';
+        c.papers.map(function(p){var v=esc(p.d||'');var val=(p.link?'<a href="'+esc(p.link)+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dashed #bbb">'+v+' 🔗</a>':'<b>'+v+'</b>')+paperChip(p);return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0"><span style="color:var(--muted)">'+esc(p.t||'')+'</span>'+val+'</div>'}).join('')+'</div>';
     }
     h+='</div>';
   });
