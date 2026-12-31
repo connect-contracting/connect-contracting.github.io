@@ -35,11 +35,97 @@
   function data() { var b = bridge(); return (b && b.safety()) || {}; }
   function save(next) { var b = bridge(); if (b) b.setSafety(next); }
 
+  /* ---------- استيراد مرة واحدة من ملفات درايف (سلامة + تاريخ العربيات) ---------- */
+  var SEED_STAFF = [
+    { k:['حمادة'], name:'', kind:'lead', d:{ medical:'2026-04-11',wah:'2026-04-11',firstaid:'2026-11-14',fire:'2026-11-15',elec:'2026-11-09',risk:'2026-11-10',rdt:'2026-08-22' } },
+    { k:['علام'], name:'', kind:'lead', d:{ medical:'2026-11-15',wah:'2025-11-27',firstaid:'2025-11-22',fire:'2025-11-23',elec:'2025-11-24',risk:'2025-11-25',rdt:'2026-02-15' } },
+    { k:['زياد'], name:'', kind:'rigger', d:{ medical:'2026-05-25',wah:'2026-06-06',rdt:'2026-12-29' } },
+    { k:['عبدالعليم','عبد العليم'], name:'', kind:'rigger', d:{ medical:'2026-08-22',wah:'2025-08-02',rdt:'2026-11-15' } },
+    { k:['عبدالدايم','عبد الدايم'], name:'', kind:'rigger', d:{ medical:'2026-10-27',wah:'2026-10-31' } },
+    { k:['طه'], name:'', kind:'rigger', d:{ medical:'2026-09-25',wah:'2025-09-30',rdt:'2026-02-15' } },
+    { k:['كريم'], name:'', kind:'rigger', d:{ medical:'2026-04-10',wah:'2026-04-11',rdt:'2026-08-22' } },
+    { k:['عبدالغني','عبد الغني','عبدالغنى'], name:'', kind:'driver', d:{ medical:'2026-03-25',ddc:'2025-02-23',rdt:'2026-12-29' } },
+    { k:['عصام'], name:'', kind:'driver', d:{ medical:'2026-08-22',ddc:'2026-08-24' } },
+    { k:['أحمد عادل','احمد عادل'], name:'أحمد عادل السيد', kind:'rigger', d:{ medical:'2025-09-12',wah:'2025-09-12' } }
+  ];
+  var SEED_CARS = [
+    { k:'9341', odo:54099, mnt:[
+      ['2026-02-03','زيت وفلتر',2269.85,1280,'صيانة 1,000 كم — فاتورة 121238'],
+      ['2026-04-02','زيت وفلتر',3249.99,10396,'صيانة 10,000 كم — فاتورة 122325'],
+      ['2026-06-01','زيت وفلتر',0,20000,'صيانة 20,000 كم (Mansour) — تشيك ليست بدون مبلغ'],
+      ['2026-07-29','زيت وفلتر',4575.0,30000,'صيانة 30,000 كم (Mansour)'],
+      ['2026-09-29','زيت وفلتر · تيل أمامي · تيل خلفي',6025.0,40000,'صيانة 40,000 كم + تيل أمامي وخلفي (Mansour)'],
+      ['2026-12-12','زيت وفلتر',4925.0,50000,'صيانة 50,000 كم — فاتورة 450999 (Mansour)'],
+      ['2026-12-20','كاوتش',13000.0,50000,'4 كاوتش Continental 185/65/15 — الأخوه للاستيراد']
+    ] },
+    { k:'2895', odo:329924, mnt:[
+      ['2023-09-14','كاوتش',7752.0,170879,'4 كاوتش 190/65 R15'],
+      ['2024-04-30','زيت وفلتر',2735.1,195000,'صيانة 195,000 كم (Autopower) — فاتورة 50502'],
+      ['2024-06-22','زيت وفلتر · تيل أمامي · تيل خلفي',5585.1,205000,'صيانة 205,000 كم + تيل أمامي (Autopower)'],
+      ['2024-08-12','زيت وفلتر',2620.3,215000,'صيانة 215,000 كم (Autopower)'],
+      ['2024-10-02','زيت وفلتر',2300.0,225000,'صيانة 225,000 كم (Mansour) — فاتورة 450631'],
+      ['2024-10-17','كاوتش',10200.0,225000,'4 كاوتش 190/65 R15'],
+      ['2024-12-08','زيت وفلتر',2300.0,235000,'صيانة 235,000 كم (Mansour) — فاتورة 450889'],
+      ['2025-01-22','زيت وفلتر',0,242000,'فحص شامل 242,000 كم (Mansour) — بدون مبلغ ظاهر'],
+      ['2025-03-11','تيل خلفي',2050.0,246000,'تيل خلفي 246,000 كم (Mansour) — فاتورة 450943'],
+      ['2025-04-24','زيت وفلتر',2300.0,252000,'صيانة 252,000 كم (Mansour) — فاتورة 450999'],
+      ['2025-07-20','زيت وفلتر',2300.0,262000,'صيانة 262,000 كم (Mansour) — فاتورة 482762'],
+      ['2025-10-07','زيت وفلتر',2350.0,272000,'صيانة 272,000 كم (Mansour) — فاتورة 488925'],
+      ['2025-10-28','كاوتش',10200.0,275000,'4 كاوتش 190/65 R15'],
+      ['2025-12-22','زيت وفلتر · تيل أمامي · تيل خلفي',4000.0,282000,'صيانة 282,000 كم + تيل أمامي (Mansour)'],
+      ['2026-03-08','زيت وفلتر',2350.0,292000,'صيانة 292,000 كم (Mansour) — فاتورة 450880'],
+      ['2026-06-10','زيت وفلتر',4353.66,302584,'صيانة 302,584 كم (تويوتا قباء) — فاتورة 4385'],
+      ['2026-08-01','زيت وفلتر',3400.62,310414,'صيانة 310,414 كم (تويوتا قباء) — فاتورة 4438'],
+      ['2026-10-15','زيت وفلتر · تيل أمامي · تيل خلفي',7200.0,320000,'صيانة 320,000 كم + تيل أمامي وخلفي (Mansour) — فاتورة 68048'],
+      ['2026-11-04','كاوتش',11400.0,325000,'4 كاوتش 190/65 R15'],
+      ['2026-12-30','زيت وفلتر · تيل أمامي · تيل خلفي',7550.0,330000,'صيانة 330,000 كم + تيل أمامي وخلفي (Mansour)']
+    ] }
+  ];
+  function norm(s){return String(s||'').replace(/[\s\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
+  function findStaff(b,keys){
+    var list=b.staff?b.staff():[];
+    for(var i=0;i<list.length;i++){
+      var n=norm(list[i].name);
+      for(var j=0;j<keys.length;j++){ if(keys[j]&&n.indexOf(norm(keys[j]))>=0) return list[i]; }
+    }
+    return null;
+  }
+  function seedOnce(){
+    var b=bridge(); if(!b||!b.seedDone) return;
+    try{ if(b.seedDone()) return; }catch(e){ return; }
+    var cur=data(), changed=false;
+    SEED_STAFF.forEach(function(sp){
+      var s=findStaff(b,sp.k);
+      var id=s?s.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
+      var rec=cur[id]||{links:{}};
+      rec.kind=sp.kind;
+      if(!s&&sp.name) rec.name=sp.name;
+      for(var k in sp.d){ if(!rec[k]){ rec[k]=sp.d[k]; changed=true; } }
+      cur[id]=rec;
+    });
+    if(changed) save(cur);
+    if(b.cars&&b.addMaint){
+      var cs=b.cars()||[];
+      SEED_CARS.forEach(function(sc){
+        var car=null;
+        for(var i=0;i<cs.length;i++){ if(String(cs[i].plate||'').replace(/\s/g,'').indexOf(sc.k)>=0){ car=cs[i]; break; } }
+        if(!car) return;
+        var list=sc.mnt.map(function(r){ return {carId:car.id,date:r[0],type:r[1],types:r[1].split(' · '),km:r[3],cost:r[2],note:r[4]}; });
+        b.addMaint(list);
+        if(sc.odo) b.setOdo(car.id,sc.odo);
+      });
+    }
+    b.markSeed();
+  }
+  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ seedOnce(); }catch(e){} }, ms); });
+
+
   function kindOf(role) {
     role = role || '';
     if (/تيم ليدر|قائد فريق|team ?lead/i.test(role)) return 'lead';
     if (/سواق|driver/i.test(role)) return 'driver';
-    return 'rigger'; /* الفني هو الريجر، وكل حد في الفريق بيتحسب تحت التلاتة */
+    if (/ريجر|فني|technician|rigger/i.test(role)) return 'rigger'; /* الفني هو الريجر */
+    return null;
   }
   function parse(iso) { var t = Date.parse(iso || ''); return isFinite(t) ? t : null; }
   function addMonths(iso, m) { var t = parse(iso); if (t == null) return null; var d = new Date(t); d.setMonth(d.getMonth() + m); return d.getTime(); }
@@ -75,7 +161,7 @@
     return { level: 'ok', text: LABEL.ok, days: days };
   }
   function personStatus(p, rec) {
-    var kind = kindOf(p.role); if (!kind) return null;
+    var kind = (rec && rec.kind) || kindOf(p.role); if (!kind) return null;
     var out = { kind: kind, rows: [], bad: 0, warn: 0, soonest: 9999 };
     REQS[kind].forEach(function (req) {
       var st = reqStatus(req, rec);
@@ -88,9 +174,19 @@
     return out;
   }
   function people() {
-    var d = data();
-    return staff().map(function (p) { return { p: p, st: personStatus(p, d[p.id] || {}) }; })
-      .filter(function (x) { return x.st; });
+    var d = data(), out = [], seen = {};
+    staff().forEach(function (p) {
+      var st = personStatus(p, d[p.id] || {});
+      if (st) { out.push({ p: p, st: st }); seen[p.id] = 1; }
+    });
+    Object.keys(d).forEach(function (id) {
+      if (seen[id]) return;
+      var rec = d[id] || {};
+      if (!rec.name) return;
+      var st = personStatus({ id: id, name: rec.name, role: '' }, rec);
+      if (st) out.push({ p: { id: id, name: rec.name, role: '' }, st: st });
+    });
+    return out;
   }
 
   function chip(level, text) {
@@ -147,8 +243,8 @@
 
   function editSheet(id) {
     var d = data(), rec = d[id] || {};
-    var p = staff().filter(function (x) { return x.id === id; })[0] || {};
-    var kind = kindOf(p.role);
+    var p = staff().filter(function (x) { return x.id === id; })[0] || { id: id, name: rec.name || '' };
+    var kind = rec.kind || kindOf(p.role);
     if (!kind) return;
     var fields = REQS[kind].map(function (req) {
       return '<label class="f"><span>' + req.t + (req.from ? ' (لو الميديكال عدى ٦ شهور)' : '') + '</span>' +
@@ -169,7 +265,9 @@
 
   function collectSave() {
     var wrap = document.getElementById('sfEdit'); if (!wrap) return;
-    var id = wrap._id, kind = wrap._kind, d = data(), rec = { links: {} };
+    var id = wrap._id, kind = wrap._kind, d = data(), prev = d[id] || {}, rec = { links: prev.links || {} };
+    if (prev.kind) rec.kind = prev.kind;
+    if (prev.name) rec.name = prev.name;
     REQS[kind].forEach(function (req) {
       var dv = (document.getElementById('sf_' + req.k) || {}).value || '';
       var lv = ((document.getElementById('sfL_' + req.k) || {}).value || '').trim();
