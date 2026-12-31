@@ -58,7 +58,7 @@
       ['2026-12-12','زيت وفلتر',0,50000,'صيانة 50,000 كم — فاتورة 450999 (Mansour)'],
       ['2026-12-20','كاوتش',0,50000,'4 كاوتش Continental 185/65/15 — الأخوه للاستيراد']
     ] },
-    { k:'2895', odo:329924, papers:[{t:'رخصة العربية',d:'تنتهي 26/12/2027',due:'2027-12-26'},{t:'انتهاء التعاقد',d:'01/01/2028'},{t:'عقد تتبع GPS — ETIT',d:'12/08/2026 · اشتراك 18 شهر',link:'https://drive.google.com/file/d/101ZCp9tw9M_3BAmRph5xmJFVz_KF1xE8/view'}], mnt:[
+    { k:'2895', odo:329924, papers:[{t:'فاتورة تركيب GPS',d:'12/08/2026 · اشتراك 18 شهر',link:'https://drive.google.com/file/d/101ZCp9tw9M_3BAmRph5xmJFVz_KF1xE8/view'},{t:'رخصة العربية',d:'تنتهي 26/12/2027',due:'2027-12-26'},{t:'انتهاء التعاقد',d:'01/01/2028'}], mnt:[
       ['2023-09-14','كاوتش',0,170879,'4 كاوتش 190/65 R15'],
       ['2024-04-30','زيت وفلتر',0,195000,'صيانة 195,000 كم (Autopower) — فاتورة 50502'],
       ['2024-06-22','زيت وفلتر · تيل أمامي · تيل خلفي',0,205000,'صيانة 205,000 كم + تيل أمامي (Autopower)'],
@@ -118,6 +118,11 @@
  "2895": {
   "papers": [
    {
+    "t": "فاتورة تركيب GPS",
+    "d": "12/08/2026 · أجهزة GV65+ و FMB-120 · اشتراك 18 شهر",
+    "link": "https://drive.google.com/file/d/101ZCp9tw9M_3BAmRph5xmJFVz_KF1xE8/view"
+   },
+   {
     "t": "رخصة العربية",
     "d": "تنتهي 26/12/2027",
     "link": "https://drive.google.com/file/d/1JEdleRoSc79FI8mpBHdBiipS7J0fy-Qa/view"
@@ -131,11 +136,6 @@
     "t": "قراءة العداد",
     "d": "329,924 كم · 31/12/2026",
     "link": "https://drive.google.com/file/d/1PXwv1pXx53EeAoTKKhIuwrFz2s9dVnju/view"
-   },
-   {
-    "t": "عقد تتبع GPS — ETIT",
-    "d": "12/08/2026 · أجهزة GV65+ و FMB-120 · اشتراك 18 شهر",
-    "link": "https://drive.google.com/file/d/101ZCp9tw9M_3BAmRph5xmJFVz_KF1xE8/view"
    }
   ],
   "mnt": {
