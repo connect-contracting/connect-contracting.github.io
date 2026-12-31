@@ -5,7 +5,7 @@
 
 (function () {
   'use strict';
-  var SOON_DAYS = 30;
+  var SOON_DAYS = 7;
   var REQS = {
     rigger: [
       { k: 'medical', t: 'ميديكال', months: 12 },
@@ -53,25 +53,28 @@
       var base = parse(rec[req.from]);
       if (base == null) return { level: 'bad', text: 'مستني الميديكال' };
       var due = addMonths(rec[req.from], req.after);
-      if (v != null && v >= due) return { level: 'ok', text: LABEL.ok };
-      if (now >= due) return { level: 'bad', text: 'مطلوب دلوقتي' };
-      if (now >= due - SOON_DAYS * 864e5) return { level: 'warn', text: 'قريب' };
-      return { level: 'ok', text: 'مش مطلوب' };
+      var dd = Math.round((due - now) / 864e5);
+      if (v != null && v >= due) return { level: 'ok', text: LABEL.ok, days: 9999 };
+      if (now >= due) return { level: 'bad', text: 'مطلوب دلوقتي', days: dd };
+      if (now >= due - SOON_DAYS * 864e5) return { level: 'warn', text: 'قريب', days: dd };
+      return { level: 'ok', text: 'مش مطلوب', days: dd };
     }
-    if (v == null) return { level: 'bad', text: 'ناقص' };
+    if (v == null) return { level: 'bad', text: 'ناقص', days: -9999 };
     var end = addMonths(rec[req.k], req.months);
-    if (now > end) return { level: 'bad', text: LABEL.bad };
-    if (now > end - SOON_DAYS * 864e5) return { level: 'warn', text: LABEL.warn };
-    return { level: 'ok', text: LABEL.ok };
+    var days = Math.round((end - now) / 864e5);
+    if (now > end) return { level: 'bad', text: LABEL.bad, days: days };
+    if (now > end - SOON_DAYS * 864e5) return { level: 'warn', text: LABEL.warn, days: days };
+    return { level: 'ok', text: LABEL.ok, days: days };
   }
   function personStatus(p, rec) {
     var kind = kindOf(p.role); if (!kind) return null;
-    var out = { kind: kind, rows: [], bad: 0, warn: 0 };
+    var out = { kind: kind, rows: [], bad: 0, warn: 0, soonest: 9999 };
     REQS[kind].forEach(function (req) {
       var st = reqStatus(req, rec);
       out.rows.push({ req: req, st: st, date: (rec || {})[req.k] || '' });
       if (st.level === 'bad') out.bad++;
       else if (st.level === 'warn') out.warn++;
+      if (st.level !== 'ok' && typeof st.days === 'number' && st.days < out.soonest) out.soonest = st.days;
     });
     out.level = out.bad ? 'bad' : out.warn ? 'warn' : 'ok';
     return out;
@@ -92,7 +95,8 @@
     if (document.getElementById('sfCard')) return;
     var btnrow = [].slice.call(document.querySelectorAll('.btnrow')).filter(function (b) { return /\+ بلانة/.test(b.textContent || ''); })[0];
     if (!btnrow) return;
-    var list = people(), due = list.filter(function (x) { return x.st.level !== 'ok'; });
+    var list = people(), due = list.filter(function (x) { return x.st.level !== 'ok'; })
+      .sort(function (a, b) { return a.st.soonest - b.st.soonest; });
     var head = due.length ? (due.length + ' محتاجين متابعة') : 'كله سليم';
     var rows = due.slice(0, 3).map(function (x) {
       var names = x.st.rows.filter(function (r) { return r.st.level !== 'ok'; }).map(function (r) { return r.req.t; });
