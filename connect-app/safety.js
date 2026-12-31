@@ -80,6 +80,88 @@
       ['2026-12-30','زيت وفلتر · تيل أمامي · تيل خلفي',7550.0,330000,'صيانة 330,000 كم + تيل أمامي وخلفي (Mansour)']
     ] }
   ];
+  var SEED_DOCS = {
+ "9341": {
+  "papers": [
+   {
+    "t": "فاتورة تركيب GPS",
+    "d": "26/01/2026 · 5,557.50 ج.م",
+    "link": "https://drive.google.com/file/d/124FUO89cwbFakXWDkzLXmL7ySzWktRrO/view"
+   },
+   {
+    "t": "رخصة العربية",
+    "d": "تنتهي 23/01/2029",
+    "link": "https://drive.google.com/file/d/1U52_1vv9p2C_Mwtq9yX2xCy7Oh23SQpI/view"
+   },
+   {
+    "t": "انتهاء التعاقد",
+    "d": "01/01/2028",
+    "link": "https://drive.google.com/file/d/1EQCyqUcOLL1YLjE-cbLLjDidfd3XPE9n/view"
+   },
+   {
+    "t": "قراءة العداد",
+    "d": "54,099 كم · 31/12/2026",
+    "link": "https://drive.google.com/file/d/1i6r1BFup69BnlQIuCHSDfIlbyf_h70IT/view"
+   },
+   {
+    "t": "توكيل بيع (من محمود لأيمن وعصام)",
+    "d": "موجود في الفولدر",
+    "link": ""
+   }
+  ],
+  "mnt": {
+   "2026-02-03": "https://drive.google.com/file/d/1mgA8cCIvPfDTMhLxxvcSGZagTuKfO8zL/view",
+   "2026-04-02": "https://drive.google.com/file/d/1yYAXbZkioxqe_KFqW1YGEDj_qrKDoMaa/view",
+   "2026-06-01": "https://drive.google.com/file/d/1iNAGBrkk1etJkXqdzZaBCU3oBnjOXQgP/view",
+   "2026-07-29": "https://drive.google.com/file/d/1nu258LzVvm3WiqPv3lRgGyiB5Rh1nauK/view",
+   "2026-09-29": "https://drive.google.com/file/d/1D3XZdYZUOAP1VCamgF7ZwvCDRFTQseUT/view",
+   "2026-12-12": "https://drive.google.com/file/d/1UqsidEMIZSv_ctK2WLPQZrh5SsEa0qFG/view",
+   "2026-12-20": "https://drive.google.com/file/d/1hVFUsPaQYHS5OetdO_M5GNpUveVFMpD-/view"
+  }
+ },
+ "2895": {
+  "papers": [
+   {
+    "t": "رخصة العربية",
+    "d": "تنتهي 26/12/2027",
+    "link": "https://drive.google.com/file/d/1JEdleRoSc79FI8mpBHdBiipS7J0fy-Qa/view"
+   },
+   {
+    "t": "انتهاء التعاقد",
+    "d": "01/01/2028",
+    "link": "https://drive.google.com/file/d/1IXWvwMvkRD9SI7Lo2ME2BkQcHMM8ICge/view"
+   },
+   {
+    "t": "قراءة العداد",
+    "d": "329,924 كم · 31/12/2026",
+    "link": "https://drive.google.com/file/d/1PXwv1pXx53EeAoTKKhIuwrFz2s9dVnju/view"
+   }
+  ],
+  "mnt": {
+   "2024-04-30": "https://drive.google.com/file/d/1mTvt1E_P7K3QS1TadHv3Ggrth1btuTqr/view",
+   "2024-06-22": "https://drive.google.com/file/d/1dwWhdu2AJrYJH6pvyaSopeRWembnGJOM/view",
+   "2024-08-12": "https://drive.google.com/file/d/1peZD-IOH4jL_8C6seiEv09M8jjKYzKBq/view",
+   "2024-10-02": "https://drive.google.com/file/d/10z7D9nqAobnlBBFrpvQFztaFJPslSBNz/view",
+   "2024-12-08": "https://drive.google.com/file/d/1cIS2YgrWJl4lHX0cwDCBL_0FjkpnlOg3/view",
+   "2025-01-22": "https://drive.google.com/file/d/1z9PdKCCJJ1RQFg9RfVj99YFAlOMkKWD_/view",
+   "2025-03-11": "https://drive.google.com/file/d/1LDI6lH1Z2b6vWHSl8X5QSTCzYimfIz7q/view",
+   "2025-04-24": "https://drive.google.com/file/d/1Bts5cd9P9Ltq5SE8LBdCjOH-vrWw-0Az/view",
+   "2025-07-20": "https://drive.google.com/file/d/1mjqSSErJ7GQA5xZ2pWhpUpuzRY-OmtBi/view",
+   "2025-10-07": "https://drive.google.com/file/d/1AgjUwqWAcpaudAfhbrCs5bV1vxL6MxME/view",
+   "2025-12-22": "https://drive.google.com/file/d/1pdidSXrpHLsHj4JH4GW695d2icLKCp1t/view",
+   "2026-03-08": "https://drive.google.com/file/d/1iM_thlgW7Znf_XVNukE4RHGtWp0EyBNO/view",
+   "2026-06-10": "https://drive.google.com/file/d/11Ido6YEir0Je6brb49KSLdhSuvbgggYH/view",
+   "2026-08-01": "https://drive.google.com/file/d/1N-XRhWJJRvSg8SfexNB6DQ24NS-DQCv0/view",
+   "2026-10-15": "https://drive.google.com/file/d/1euzlJNtig-tts4cGYIvr7Mvxd1PkboXi/view",
+   "2026-12-30": "https://drive.google.com/file/d/1-vdSZXJFkKMLMPNELnzEDrEVWzDfleMv/view",
+   "2023-09-14": "https://drive.google.com/file/d/12UOgz4LnCpiUFBq2sKNIIpiIlQLuMgD6/view",
+   "2024-10-17": "https://drive.google.com/file/d/19s75b8eqtcSSWerbDP20FGuEe0AuThXD/view",
+   "2025-10-28": "https://drive.google.com/file/d/1mkqvK-U8CDRBlV0RULFk4EQCm1QO7Hbi/view",
+   "2026-11-04": "https://drive.google.com/file/d/1qIszs69EUFUzEg-wj0FtWpyHKnqBcMii/view"
+  }
+ }
+};
+
   var LINKS = {
  "حمادة": {
   "medical": "https://drive.google.com/file/d/1i248m_ZIOORge5EVO1pCHVmGYljqqB9F/view",
@@ -203,7 +285,19 @@
     });
     if(changed) save(cur);
   }
-  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ dropRemoved(); seedOnce(); migrateLinks(); }catch(e){} }, ms); });
+  function migrateDocs(){
+    var b=bridge(); if(!b||!b.setPapers) return;
+    var cs=b.cars()||[];
+    Object.keys(SEED_DOCS).forEach(function(k){
+      var car=null;
+      for(var i=0;i<cs.length;i++){ if(String(cs[i].plate||'').replace(/\s/g,'').indexOf(k)>=0){ car=cs[i]; break; } }
+      if(!car) return;
+      var d=SEED_DOCS[k];
+      b.setPapers(car.id,d.papers);
+      if(b.linkMaint) b.linkMaint(car.id,d.mnt);
+    });
+  }
+  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ dropRemoved(); seedOnce(); migrateLinks(); migrateDocs(); }catch(e){} }, ms); });
 
 
   function kindOf(role) {
