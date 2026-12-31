@@ -1,4 +1,4 @@
-/* السلامة — متطلبات لكل وظيفة، كل متطلب له تاريخ وتجديد وحالة محسوبة.
+/* السيفتي — متطلبات لكل وظيفة، كل متطلب له تاريخ وتجديد وحالة محسوبة.
    البيانات في حالة التطبيق نفسها (S.safety) عن طريق جسر في index.html،
    فبتتزامن مع الحساب. كارت صغير على الرئيسية + لوحة واحدة، مفيش شاشات زيادة.
    ريجر: ميديكال + WAH + RDT. تيم ليدر: نفس التلاتة + إسعافات أولية + حريق + كهرباء + ريسك. سواق: ميديكال + RDT + DDC كل سنتين. */
@@ -414,7 +414,7 @@
     el.className = 'card';
     el.style.cssText = 'margin-top:12px;padding:12px 14px';
     el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
-      '<div style="font-weight:800;font-size:14px">🦺 السلامة <span style="font-weight:700;font-size:12px;color:' + (due.length ? '#c0392b' : '#1e7b4d') + '">' + head + '</span></div>' +
+      '<div style="font-weight:800;font-size:14px">🦺 السيفتي <span style="font-weight:700;font-size:12px;color:' + (due.length ? '#c0392b' : '#1e7b4d') + '">' + head + '</span></div>' +
       '<button class="btn" data-sf="open" style="padding:7px 12px;font-size:12.5px">افتح</button></div>' +
       (rows || '<div class="xs muted" style="margin-top:6px">مفيش تجديدات مطلوبة دلوقتي.</div>');
     btnrow.parentNode.insertBefore(el, btnrow.nextSibling);
@@ -442,7 +442,7 @@
     wrap.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.35);display:flex;align-items:flex-end';
     wrap.innerHTML = '<div style="background:#fff;width:100%;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-      '<b style="font-size:15px">السلامة</b><button class="btn" data-sf="close" style="padding:6px 12px;font-size:12.5px">إغلاق</button></div>' +
+      '<b style="font-size:15px">السيفتي</b><button class="btn" data-sf="close" style="padding:6px 12px;font-size:12.5px">إغلاق</button></div>' +
       '<div class="xs muted" style="margin-bottom:6px;font-size:11.5px">ميديكال سنة · RDT بعد ٦ شهور من الميديكال · كل الكورسات سنتين</div>' +
       (body || '<div class="xs muted">مفيش حد متسجل ريجر أو تيم ليدر.</div>') + '</div>';
     document.body.appendChild(wrap);
