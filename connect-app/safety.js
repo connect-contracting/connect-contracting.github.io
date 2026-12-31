@@ -49,7 +49,7 @@
     { k:['أحمد عادل','احمد عادل'], name:'أحمد عادل السيد', kind:'rigger', d:{ medical:'2025-09-12',wah:'2025-09-12' } }
   ];
   var SEED_CARS = [
-    { k:'9341', odo:54099, mnt:[
+    { k:'9341', odo:54099, papers:[{t:'رخصة العربية',d:'تنتهي 23/01/2029'},{t:'انتهاء التعاقد',d:'01/01/2028'},{t:'تركيب GPS',d:'26/01/2026 · 5,557.50 ج.م'},{t:'توكيل بيع (من محمود لأيمن وعصام)',d:'موجود في الفولدر'}], mnt:[
       ['2026-02-03','زيت وفلتر',2269.85,1280,'صيانة 1,000 كم — فاتورة 121238'],
       ['2026-04-02','زيت وفلتر',3249.99,10396,'صيانة 10,000 كم — فاتورة 122325'],
       ['2026-06-01','زيت وفلتر',0,20000,'صيانة 20,000 كم (Mansour) — تشيك ليست بدون مبلغ'],
@@ -58,7 +58,7 @@
       ['2026-12-12','زيت وفلتر',4925.0,50000,'صيانة 50,000 كم — فاتورة 450999 (Mansour)'],
       ['2026-12-20','كاوتش',13000.0,50000,'4 كاوتش Continental 185/65/15 — الأخوه للاستيراد']
     ] },
-    { k:'2895', odo:329924, mnt:[
+    { k:'2895', odo:329924, papers:[{t:'رخصة العربية',d:'تنتهي 26/12/2027'},{t:'انتهاء التعاقد',d:'01/01/2028'}], mnt:[
       ['2023-09-14','كاوتش',7752.0,170879,'4 كاوتش 190/65 R15'],
       ['2024-04-30','زيت وفلتر',2735.1,195000,'صيانة 195,000 كم (Autopower) — فاتورة 50502'],
       ['2024-06-22','زيت وفلتر · تيل أمامي · تيل خلفي',5585.1,205000,'صيانة 205,000 كم + تيل أمامي (Autopower)'],
@@ -104,6 +104,16 @@
       cur[id]=rec;
     });
     if(changed) save(cur);
+    var FOLDER='https://drive.google.com/drive/folders/10Crj2C1m0ZIwQvhd2gvG-e438f1ZJwYK';
+    SEED_STAFF.forEach(function(sp){
+      var s2=findStaff(b,sp.k);
+      var id2=s2?s2.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
+      var rec2=cur[id2]; if(!rec2) return;
+      rec2.links=rec2.links||{};
+      for(var k2 in sp.d){ if(!rec2.links[k2]) rec2.links[k2]=FOLDER; }
+      cur[id2]=rec2;
+    });
+    save(cur);
     if(b.cars&&b.addMaint){
       var cs=b.cars()||[];
       SEED_CARS.forEach(function(sc){
@@ -113,6 +123,7 @@
         var list=sc.mnt.map(function(r){ return {carId:car.id,date:r[0],type:r[1],types:r[1].split(' · '),km:r[3],cost:r[2],note:r[4]}; });
         b.addMaint(list);
         if(sc.odo) b.setOdo(car.id,sc.odo);
+        if(b.setPapers&&sc.papers) b.setPapers(car.id,sc.papers);
       });
     }
     b.markSeed();
