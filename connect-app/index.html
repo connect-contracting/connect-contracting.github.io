@@ -301,7 +301,7 @@ var ACTIONS=['Rollout HU','Rollout ER','Link swap','Link Re route','Indoor Upgra
 var MTYPES=['زيت وفلتر','تيل أمامي','تيل خلفي','كاوتش','أخري'];
 var MINT={'زيت وفلتر':10000,'تيل أمامي':40000,'تيل خلفي':80000,'كاوتش':50000};
 function mntTypesOf(x){return (x.types&&x.types.length)?x.types:(x.type?String(x.type).split(' · '):[])}
-function carOdo(c){var mx=0;S.maintenance.forEach(function(x){if(x.carId===c.id&&+x.km>mx)mx=+x.km});return Math.max(+c.odo||0,mx)}
+function carOdo(c){if(+c.odo>0)return +c.odo;var mx=0;S.maintenance.forEach(function(x){if(x.carId===c.id&&+x.km>mx)mx=+x.km});return mx}
 function mntStatus(c){
   var cur=carOdo(c);
   return Object.keys(MINT).map(function(t){
