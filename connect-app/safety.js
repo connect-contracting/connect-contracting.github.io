@@ -43,6 +43,14 @@
   }
   function parse(iso) { var t = Date.parse(iso || ''); return isFinite(t) ? t : null; }
   function addMonths(iso, m) { var t = parse(iso); if (t == null) return null; var d = new Date(t); d.setMonth(d.getMonth() + m); return d.getTime(); }
+  function toIso(v) {
+    var m = String(v || '').trim().match(/^(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{2,4})$/);
+    if (!m) return null;
+    var d = +m[1], mo = +m[2], y = +m[3];
+    if (y < 100) y += 2000;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+  }
   function fmt(iso) { var t = parse(iso); if (t == null) return '—'; var d = new Date(t); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
 
   /* حالة متطلب واحد */
@@ -144,7 +152,7 @@
     if (!kind) return;
     var fields = REQS[kind].map(function (req) {
       return '<label class="f"><span>' + req.t + (req.from ? ' (لو الميديكال عدى ٦ شهور)' : '') + '</span>' +
-        '<input type="date" id="sf_' + req.k + '" value="' + ((rec[req.k] || '')) + '"></label>' +
+        '<input type="text" inputmode="numeric" autocomplete="off" dir="ltr" id="sf_' + req.k + '" placeholder="31/12/2026" value="' + (rec[req.k] ? fmt(rec[req.k]) : '') + '" style="direction:ltr;text-align:center;font-weight:700;letter-spacing:.5px"></label>' +
         '<label class="f"><span>لينك شهادة ' + req.t + '</span>' +
         '<input id="sfL_' + req.k + '" dir="ltr" style="direction:ltr;text-align:left" value="' + (((rec.links || {})[req.k]) || '') + '" placeholder="https://drive.google.com/..."></label>';
     }).join('');
@@ -165,7 +173,7 @@
     REQS[kind].forEach(function (req) {
       var dv = (document.getElementById('sf_' + req.k) || {}).value || '';
       var lv = ((document.getElementById('sfL_' + req.k) || {}).value || '').trim();
-      if (dv) rec[req.k] = dv;
+      var iso = toIso(dv); if (iso) rec[req.k] = iso;
       if (lv) rec.links[req.k] = lv;
     });
     d[id] = rec;
