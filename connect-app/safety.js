@@ -209,11 +209,13 @@
  "عبدالغني": {
   "medical": "https://drive.google.com/file/d/17EI89hdO24eHkuIkeNMsfiR8Gwui_vgD/view",
   "ddc": "https://drive.google.com/file/d/1mCYN5i6ZfAeoa_CP3S8RXz7BUTs7zJrq/view",
-  "rdt": "https://drive.google.com/file/d/1GpJsRuX3XuhauCZldBwuPvjt_3htIWug/view"
+  "rdt": "https://drive.google.com/file/d/1GpJsRuX3XuhauCZldBwuPvjt_3htIWug/view",
+  "licence": "https://drive.google.com/file/d/1NfEYCT6DqbswG7FlM3GNBl7dAUtTLnbc/view"
  },
  "عصام": {
   "medical": "https://drive.google.com/file/d/1J5DfAF_Z0_4-9OR7j1nk580YaE2hf6q-/view",
-  "ddc": "https://drive.google.com/file/d/1RrA871qTYtHFQR52sIzWKgXfqaT6EImX/view"
+  "ddc": "https://drive.google.com/file/d/1RrA871qTYtHFQR52sIzWKgXfqaT6EImX/view",
+  "licence": "https://drive.google.com/file/d/1PyNZgsZ2Fzllrwlj5fQcyrRbotClMEdz/view"
  }
 };
   function norm(s){return String(s||'').replace(/[\s\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
