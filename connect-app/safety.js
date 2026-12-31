@@ -15,7 +15,8 @@
     driver: [
       { k: 'medical', t: 'ميديكال', months: 12 },
       { k: 'rdt', t: 'تحليل RDT', from: 'medical', after: 6 },
-      { k: 'ddc', t: 'كورس سواقة DDC', months: 24 }
+      { k: 'ddc', t: 'كورس سواقة DDC', months: 24 },
+      { k: 'licence', t: 'رخصة القيادة', expiry: true, warn: 30 }
     ],
     lead: [
       { k: 'medical', t: 'ميديكال', months: 12 },
@@ -44,8 +45,8 @@
     { k:['عبدالدايم','عبد الدايم'], name:'', kind:'rigger', d:{ medical:'2026-10-27',wah:'2026-10-31' } },
     { k:['طه'], name:'', kind:'rigger', d:{ medical:'2026-09-25',wah:'2025-09-30',rdt:'2026-02-15' } },
     { k:['كريم'], name:'', kind:'rigger', d:{ medical:'2026-04-10',wah:'2026-04-11',rdt:'2026-08-22' } },
-    { k:['عبدالغني','عبد الغني','عبدالغنى'], name:'', kind:'driver', d:{ medical:'2026-03-25',ddc:'2025-02-23',rdt:'2026-12-29' } },
-    { k:['عصام'], name:'', kind:'driver', d:{ medical:'2026-08-22',ddc:'2026-08-24' } },
+    { k:['عبدالغني','عبد الغني','عبدالغنى'], name:'', kind:'driver', d:{ medical:'2026-03-25',ddc:'2025-02-23',rdt:'2026-12-29',licence:'2029-05-21' } },
+    { k:['عصام'], name:'', kind:'driver', d:{ medical:'2026-08-22',ddc:'2026-08-24',licence:'2029-07-03' } },
   ];
   var SEED_CARS = [
     { k:'9341', odo:54099, papers:[{t:'رخصة العربية',d:'تنتهي 23/01/2029'},{t:'انتهاء التعاقد',d:'01/01/2028'},{t:'تركيب GPS',d:'26/01/2026'},{t:'توكيل بيع (من محمود لأيمن وعصام)',d:'موجود في الفولدر'}], mnt:[
@@ -240,6 +241,14 @@
     if(changed) save(cur);
     var FOLDER='https://drive.google.com/drive/folders/10Crj2C1m0ZIwQvhd2gvG-e438f1ZJwYK';
     SEED_STAFF.forEach(function(sp){
+      if(!sp.d || !sp.d.licence) return;
+      var s3=findStaff(b,sp.k);
+      var id3=s3?s3.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
+      var rec3=cur[id3]; if(!rec3) return;
+      rec3.flags=rec3.flags||{}; rec3.flags.licence=1;
+      cur[id3]=rec3;
+    });
+    SEED_STAFF.forEach(function(sp){
       var s2=findStaff(b,sp.k);
       var id2=s2?s2.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
       var rec2=cur[id2]; if(!rec2) return;
@@ -282,6 +291,16 @@
       var m=LINKS[key];
       for(var k in m){ if(rec.links[k]!==m[k]){ rec.links[k]=m[k]; changed=true; } }
       cur[id]=rec;
+    });
+    SEED_STAFF.forEach(function(sp){
+      if(!sp.d||!sp.d.licence) return;
+      var s4=findStaff(b,sp.k);
+      var id4=s4?s4.id:('sfx_'+norm(sp.k[0]).replace(/[^\u0600-\u06FFa-z0-9]/g,''));
+      var r4=cur[id4]; if(!r4) return;
+      if(!r4.licence){ r4.licence=sp.d.licence; changed=true; }
+      r4.flags=r4.flags||{};
+      if(!r4.flags.licence){ r4.flags.licence=1; changed=true; }
+      cur[id4]=r4;
     });
     if(changed) save(cur);
   }
@@ -333,6 +352,13 @@
       if (now >= due) return { level: 'bad', text: 'مطلوب دلوقتي', days: dd };
       if (now >= due - SOON_DAYS * 864e5) return { level: 'warn', text: 'قريب', days: dd };
       return { level: 'ok', text: 'مش مطلوب', days: dd };
+    }
+    if (req.expiry) {
+      if (v == null) return { level: 'bad', text: 'ناقص', days: -9999 };
+      var dd2 = Math.round((v - now) / 864e5);
+      if (now > v) return { level: 'bad', text: LABEL.bad, days: dd2 };
+      if (now > v - (req.warn || SOON_DAYS) * 864e5) return { level: 'warn', text: LABEL.warn, days: dd2 };
+      return { level: 'ok', text: LABEL.ok, days: dd2 };
     }
     if (v == null) return { level: 'bad', text: 'ناقص', days: -9999 };
     var end = addMonths(rec[req.k], req.months);
@@ -407,7 +433,8 @@
       var lk = (d0[x.p.id] || {}).links || {};
       var chips = x.st.rows.map(function (r) {
         var href = lk[r.req.k];
-        var c = chip(r.st.level, r.req.t + ': ' + r.st.text + (href ? ' 🔗' : ''));
+        var flag = ((d0[x.p.id] || {}).flags || {})[r.req.k];
+        var c = chip(r.st.level, r.req.t + ': ' + r.st.text + (flag ? ' · تحت المراجعة' : '') + (href ? ' 🔗' : ''));
         if (!href) return c;
         return '<a href="' + String(href).replace(/"/g, '%22') + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">' + c + '</a>';
       }).join('');
@@ -434,7 +461,7 @@
     var kind = rec.kind || kindOf(p.role);
     if (!kind) return;
     var fields = REQS[kind].map(function (req) {
-      return '<label class="f"><span>' + req.t + (req.from ? ' (لو الميديكال عدى ٦ شهور)' : '') + '</span>' +
+      return '<label class="f"><span>' + req.t + (req.from ? ' (لو الميديكال عدى ٦ شهور)' : '') + (req.expiry ? ' (تاريخ الانتهاء)' : '') + '</span>' +
         '<input type="text" inputmode="numeric" autocomplete="off" dir="ltr" id="sf_' + req.k + '" placeholder="31/12/2026" value="' + (rec[req.k] ? fmt(rec[req.k]) : '') + '" style="direction:ltr;text-align:center;font-weight:700;letter-spacing:.5px"></label>' +
         '<label class="f"><span>لينك شهادة ' + req.t + '</span>' +
         '<input id="sfL_' + req.k + '" dir="ltr" style="direction:ltr;text-align:left" value="' + (((rec.links || {})[req.k]) || '') + '" placeholder="https://drive.google.com/..."></label>';
