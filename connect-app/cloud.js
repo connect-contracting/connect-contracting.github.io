@@ -340,7 +340,9 @@ function copyText(t){
 }
 function drawShareOwner(sh){
   var k=shareKeyGet();
+  var rightAcct=(A&&A.currentUser&&String(A.currentUser.email||'').toLowerCase()==='ayman.darwesh22@gmail.com');
   sh.innerHTML='<div class="xs" style="font-weight:800;margin-bottom:6px">مشاركة للعرض</div>'+
+    (rightAcct?'':'<div class="xs" style="color:#a3281f;font-weight:700;line-height:1.7;margin-bottom:6px">المشاركة بتشتغل من حساب ayman.darwesh22@gmail.com بس — انت دلوقتي داخل بـ'+escHtml(A&&A.currentUser?A.currentUser.email:'')+'</div>')+
     '<div id="shStat" class="xs muted">…</div><div id="shBox" style="margin-top:8px"></div>';
   shareStatus().then(paint);
   function paint(st){
@@ -352,9 +354,13 @@ function drawShareOwner(sh){
         '<div class="xs muted" style="margin-top:6px;line-height:1.7">هيتولد مفتاح مشاهدة تبعته لخليل مرة واحدة. أي تعديل عندك بعد كده بيظهر عنده قراءة فقط.</div>';
       box.querySelector('#shOn').onclick=function(){
         var bt=this;bt.disabled=true;bt.textContent='بيجهّز…';
-        shareEnable().then(function(r){
-          if(!r.ok){bt.disabled=false;bt.textContent='🔗 تفعيل المشاركة وإنشاء مفتاح';alert('مش قادر أفعّل المشاركة — جرّب تاني');return}
+        if(!A||!A.currentUser){bt.disabled=false;bt.textContent='🔗 تفعيل المشاركة وإنشاء مفتاح';alert('مش مسجل دخول — اعمل دخول الأول');return}
+        A.currentUser.getIdToken(true).catch(function(){return null}).then(function(tk){
+          if(!tk){bt.disabled=false;bt.textContent='🔗 تفعيل المشاركة وإنشاء مفتاح';alert('الجلسة انتهت — اعمل خروج وادخل تاني بنفس الإيميل والباسورد');return null}
+          return shareEnable().then(function(r){
+          if(!r.ok){bt.disabled=false;bt.textContent='🔗 تفعيل المشاركة وإنشاء مفتاح';alert('مش قادر أفعّل المشاركة — جرّب تاني\nالكود: '+(r.why||'?'));return}
           paint({on:true,at:Date.now()});
+          });
         });
       };
       return;
@@ -458,7 +464,8 @@ var SHARE_OWNER='nRjO6Pfv2bMxD5480HwrrKN91ta2';
 var SHARE_LS='c1_share_key';
 
 function isOwnerEmail(e){return OWNER_EMAILS.indexOf(String(e||'').toLowerCase())>=0}
-function shareRef(){return fb.db.doc(F,'share/'+SHARE_OWNER)}
+function ownerUidNow(){return (A&&A.currentUser&&A.currentUser.uid)||SHARE_OWNER}
+function shareRef(){return fb.db.doc(F,'share/'+ownerUidNow())}
 function shareKeyGet(){try{return localStorage.getItem(SHARE_LS)||''}catch(e){return ''}}
 function shareKeySet(v){try{if(v)localStorage.setItem(SHARE_LS,v);else localStorage.removeItem(SHARE_LS)}catch(e){}}
 function newViewerKey(){
@@ -543,14 +550,19 @@ function viewerApply(state){
   V.start();
 }
 function viewerLoad(key){
-  return fb.db.getDoc(shareRef()).then(function(s){
-    if(!s.exists())return {ok:false,why:'off'};
-    var d=s.data();
-    if(!d.on||!d.ct)return {ok:false,why:'off'};
-    return deriveShare(key,unb64(d.salt)).then(function(k){
-      return shareDecrypt(k,d.iv,d.ct).then(function(st){viewerApply(st);return {ok:true}});
-    });
-  }).catch(function(e){return {ok:false,why:(e&&e.code)||'err'}});
+  var ids=[SHARE_OWNER,'XxUuwJCtTjZgGlSM3pEDOiwKPJ83'];
+  function tryAt(i){
+    if(i>=ids.length)return Promise.resolve({ok:false,why:'off'});
+    return fb.db.getDoc(fb.db.doc(F,'share/'+ids[i])).then(function(s){
+      if(!s.exists())return tryAt(i+1);
+      var d=s.data();
+      if(!d.on||!d.ct)return tryAt(i+1);
+      return deriveShare(key,unb64(d.salt)).then(function(k){
+        return shareDecrypt(k,d.iv,d.ct).then(function(st){viewerApply(st);return {ok:true}});
+      });
+    }).catch(function(e){return {ok:false,why:(e&&e.code)||'err'}});
+  }
+  return tryAt(0);
 }
 function viewerKeyGate(cb){
   gate('<div class="c-sub">انت داخل بحساب مشاهدة. اكتب مفتاح المشاهدة اللي بعتهولك صاحب الحساب مرة واحدة، وهيتحفظ على الجهاز ده.</div>'+
