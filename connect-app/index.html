@@ -512,6 +512,20 @@ window.__CT_BRIDGE = {
   linkMaint: function (carId, map) { var n = 0; (S.maintenance || []).forEach(function (m) { if (m.carId === carId && map && map[m.date] && m.link !== map[m.date]) { m.link = map[m.date]; n++; } }); if (n) { try { save(); } catch (e) {} } return n; },
   zeroMaint: function () { var n = 0; (S.maintenance || []).forEach(function (m) { if (m.link && +m.cost) { m.cost = 0; n++; } }); if (n) { try { save(); } catch (e) {} } return n; },
   setPapers: function (carId, list) { var c = carById(carId); if (c && list && list.length) { c.papers = list; try { save(); } catch (e) {} } },
+  addWorkdays: function (list) {
+    var added = 0;
+    (list || []).forEach(function (r) {
+      if (!r || !r.date || !r.staffId) return;
+      var dup = (S.workdays || []).some(function (w) { return w.date === r.date && w.staffId === r.staffId; });
+      if (dup) return;
+      S.workdays.push({ id: uid('w'), date: r.date, staffId: r.staffId, site: r.site || '', action: r.action || '', kind: r.kind || 'work', overnight: !!r.overnight, note: r.note || '', team: r.team || 1, createdAt: Date.now() });
+      added++;
+    });
+    if (added) { try { save(); } catch (e) {} }
+    return added;
+  },
+  planDone: function () { return !!(S.flags && S.flags.plan2jan); },
+  markPlan: function () { S.flags = S.flags || {}; S.flags.plan2jan = 1; try { save(); } catch (e) {} },
   seedDone: function () { return !!(S.flags && S.flags.safetySeed1); },
   markSeed: function () { S.flags = S.flags || {}; S.flags.safetySeed1 = 1; try { save(); } catch (e) {} }
 };
