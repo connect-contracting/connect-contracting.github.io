@@ -145,6 +145,7 @@ nav.tabs button.on::after{content:"";position:absolute;margin-top:-6px;width:4px
   box-shadow:0 10px 24px -8px rgba(13,28,46,.55);cursor:pointer
 }
 .fab:active{transform:scale(.95)}
+.maplnk{display:inline-block;font-size:10.5px;font-weight:800;color:#2f4a6b;background:#eef2f7;border:1px solid #d6e0ea;border-radius:20px;padding:2px 7px;text-decoration:none;white-space:nowrap;vertical-align:middle}
 body.ro .fab{display:none!important}
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(13,28,46,.42);z-index:60;opacity:0;pointer-events:none;transition:opacity .18s}
@@ -289,7 +290,18 @@ window.__VER__='20261226-0712';
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2027-01-01 · 19:25 · مشاركة');
+var BUILD=(window.__BUILD__||'2027-01-01 · 20:00 · مواقع');
+var SITELINKS={'D6361':'https://goo.gl/maps/BEn99BX6nLWXAikn7','D5089':'https://goo.gl/maps/Tz4QwRGq747TsjBQ9'};
+function siteUrl(site,rec){
+  var k=String(site||'').trim().toUpperCase();
+  if(rec&&rec.siteUrl)return rec.siteUrl;
+  return SITELINKS[k]||'';
+}
+function siteLink(site,rec){
+  var u=siteUrl(site,rec);
+  if(!u)return '';
+  return ' <a class="maplnk" href="'+esc(u)+'" target="_blank" rel="noopener" onclick="event.stopPropagation();return true">\u{1F4CD} \u{0627}\u{0644}\u{0645}\u{0648}\u{0642}\u{0639}</a>';
+}
 var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var KIND={work:{t:'عمل',c:'g'},calibration:{t:'معايرة',c:'g'},course:{t:'كورس',c:'a'},medical:{t:'طبي',c:'a'},test:{t:'تحليل',c:'a'}};
@@ -664,7 +676,7 @@ function viewHome(){
     rec.slice(0,10).forEach(function(r){
       if(r.t==='work'){
         var p=staffById(r.x.staffId)||{name:'—'};
-        h+='<div class="item" data-act="edit-day" data-id="'+r.x.id+'">'+avHTML(p)+'<div class="grow"><div class="t">'+esc(p.name)+'</div><div class="d">'+dayLabel(r.d)+' · تيم '+(r.x.team||1)+' · '+esc(r.x.site||r.x.action||'')+'</div></div><span class="pill '+(KIND[r.x.kind]||KIND.work).c+'">'+(KIND[r.x.kind]||KIND.work).t+'</span></div>';
+        h+='<div class="item" data-act="edit-day" data-id="'+r.x.id+'">'+avHTML(p)+'<div class="grow"><div class="t">'+esc(p.name)+'</div><div class="d">'+dayLabel(r.d)+' · تيم '+(r.x.team||1)+' · '+esc(r.x.site||r.x.action||'')+siteLink(r.x.site,r.x)+'</div></div><span class="pill '+(KIND[r.x.kind]||KIND.work).c+'">'+(KIND[r.x.kind]||KIND.work).t+'</span></div>';
       }else if(r.t==='exp'){
         h+='<div class="item" data-act="edit-exp" data-id="'+r.x.id+'"><div class="av" style="background:#fbe9e7;color:#a8322d;font-size:15px">'+catIcon(r.x.category)+'</div><div class="grow"><div class="t">'+esc(r.x.category)+(r.x.carId?' · '+(carById(r.x.carId)||{driver:''}).driver:'')+'</div><div class="d">'+dayLabel(r.d)+(r.x.note?' · '+esc(r.x.note):'')+'</div></div><div class="amt exp money">'+money(r.x.amount)+'</div></div>';
       }else if(r.t==='dep'){
@@ -772,7 +784,7 @@ function viewDays(){
     items.forEach(function(w){
       var tm=w.team||1;
       if(tm!==lastTeam){
-        h+='<div style="padding:7px 12px;background:#f7f3ee;border-bottom:1px solid var(--line2);font-size:11.5px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:8px"><span>تيم '+tm+'</span><span style="flex:1;font-weight:700;color:var(--muted)">'+esc(w.site||'—')+'</span><button type="button" data-act="del-team" data-date="'+d+'" data-team="'+tm+'" style="flex:0 0 auto;font-size:11px;font-weight:800;color:#a3281f;background:#fff;border:1px solid #e6c9c4;border-radius:8px;padding:5px 9px;font-family:inherit">حذف التيم 🗑</button></div>';
+        h+='<div style="padding:7px 12px;background:#f7f3ee;border-bottom:1px solid var(--line2);font-size:11.5px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:8px"><span>تيم '+tm+'</span><span style="flex:1;font-weight:700;color:var(--muted)">'+esc(w.site||'—')+siteLink(w.site,w)+'</span><button type="button" data-act="del-team" data-date="'+d+'" data-team="'+tm+'" style="flex:0 0 auto;font-size:11px;font-weight:800;color:#a3281f;background:#fff;border:1px solid #e6c9c4;border-radius:8px;padding:5px 9px;font-family:inherit">حذف التيم 🗑</button></div>';
         lastTeam=tm;
       }
       var p=staffById(w.staffId)||{name:'—',role:''};
@@ -1092,6 +1104,7 @@ function openWorkday(id){
     body+='<label class="f"><span>الاسم</span><select id="f_staff">'+S.staff.map(function(p){return '<option value="'+p.id+'"'+(p.id===w.staffId?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select></label>';
   }
   body+='<label class="f"><span>رقم السايت / اللينك</span><input id="f_site" list="sites" value="'+(w?esc(w.site):'')+'" placeholder="مثال: D0364 أو D2808-5627"><datalist id="sites">'+sites.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist></label>';
+  body+='<div id="siteMapRow" style="margin:-4px 2px 10px">'+(w?siteLink(w.site,w):'')+'</div>';
   body+='<label class="f"><span>الأكشن</span></label><div class="chips" id="actionChips">'+ACTIONS.map(function(a){return '<button class="chip" data-action="'+esc(a)+'" aria-pressed="'+(action===a)+'">'+esc(a)+'</button>'}).join('')+'</div>';
   body+='<label class="f" style="margin-top:10px"><span>أو اكتب أكشن تاني</span><input id="f_action_other" value="'+(w&&ACTIONS.indexOf(w.action)<0?esc(w.action||''):'')+'" placeholder="لو الأكشن مش في القايمة"></label>';
   body+='<label class="f"><span>نوع اليوم</span></label><div class="chips" id="kindChips">'+Object.keys(KIND).map(function(k){return '<button class="chip" data-kind="'+k+'" aria-pressed="'+(kind===k)+'">'+KIND[k].t+'</button>'}).join('')+'</div>';
@@ -1346,7 +1359,7 @@ function openPerson(id){
   body+='<div class="hd"><h2>🗓️ أيام الشهر</h2><span class="xs muted">'+days.length+'</span></div>';
   if(!days.length)body+='<div class="empty sm">مفيش أيام مسجلة.</div>';
   else{body+='<div class="card">';days.forEach(function(w){
-    body+='<div class="item" data-act="edit-day" data-id="'+w.id+'"><div class="av">'+esc(dayLabel(w.date).slice(0,2))+'</div><div class="grow"><div class="t">'+dayLabel(w.date)+'</div><div class="d">'+esc(w.site||'—')+(w.action?' · '+esc(w.action):'')+'</div></div>'+(w.overnight?'<span class="pill gd">مبيت</span>':'')+'</div>';
+    body+='<div class="item" data-act="edit-day" data-id="'+w.id+'"><div class="av">'+esc(dayLabel(w.date).slice(0,2))+'</div><div class="grow"><div class="t">'+dayLabel(w.date)+'</div><div class="d">'+esc(w.site||'—')+siteLink(w.site,w)+(w.action?' · '+esc(w.action):'')+'</div></div>'+(w.overnight?'<span class="pill gd">مبيت</span>':'')+'</div>';
   });body+='</div>'}
   openSheet('كشف شخص',body,'<button class="btn wide" data-act="close">تمام</button>');
 }
