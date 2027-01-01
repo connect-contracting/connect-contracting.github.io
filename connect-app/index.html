@@ -272,8 +272,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2026-12-26 · 07:12 · بصمة';
-window.__VER__='20261226-0712';
+window.__BUILD__='2027-01-01 · 22:50 · الرصيد البنكي';
+window.__VER__='20270101-2250';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -290,7 +290,7 @@ window.__VER__='20261226-0712';
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2027-01-01 · 20:20 · نسخ احتياطية');
+var BUILD=(window.__BUILD__||'2027-01-01 · 22:50 · الرصيد البنكي');
 var SITELINKS={'D6361':'https://goo.gl/maps/BEn99BX6nLWXAikn7','D5089':'https://goo.gl/maps/Tz4QwRGq747TsjBQ9'};
 function siteUrl(site,rec){
   var k=String(site||'').trim().toUpperCase();
@@ -639,6 +639,13 @@ function viewHome(){
   h+='<div class="stat"><div class="k">التزام المرتبات الشهري</div><div class="v money" style="color:var(--muted)">'+money(t.salaries)+'</div><div class="s">مرتبات أساسية · مش ضمن المصروف</div></div>';
   h+='<div class="stat"><div class="k">البدلات المستحقة</div><div class="v money">'+money(t.allowances)+'</div><div class="s">'+t.days+' يوم محسوب</div></div>';
   h+='</div>';
+  var bTot=0,bLine=[];
+  (S.accounts||[]).forEach(function(a){var bv=accountTotal(a);bTot+=bv;bLine.push({n:a.name,v:bv})});
+  h+='<div class="card pad" style="margin-top:10px;background:#f2f8fd;border-color:#dbe7f0">'+
+     '<div style="font-size:12.5px;font-weight:800;color:var(--muted)">الرصيد البنكي</div>'+
+     '<div class="money" style="font-size:30px;font-weight:900;letter-spacing:-.8px;line-height:1.25;margin-top:6px">'+money(bTot)+' <span style="font-size:14px;font-weight:700;opacity:.7">ج.م</span></div>'+
+     '<div style="font-size:13px;color:var(--muted);margin-top:6px">'+bLine.map(function(x){return esc(x.n)+' '+money(x.v)}).join(' · ')+'</div>'+
+     '<div style="font-size:11.5px;color:var(--muted);margin-top:2px">مش محسوب ضمن الوارد</div></div>';
   if(m<'2027-01'){
     h+='<div class="notice" style="margin-top:12px"><span>ℹ️</span><div>التطبيق محسوب يبدأ من <b>يناير ٢٠٢٧</b>. الشهور اللي قبل كده فاضية، وأي بيانات تدخلها بتتحفظ زي ما هي.</div></div>';
   }
