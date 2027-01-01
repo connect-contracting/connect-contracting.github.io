@@ -208,6 +208,26 @@
   "licence": "https://drive.google.com/file/d/1PyNZgsZ2Fzllrwlj5fQcyrRbotClMEdz/view"
  }
 };
+  /* ---------- بلانة ٢ يناير ٢٠٢٧ (اتسجلت مرة واحدة) ---------- */
+  var PLAN = {
+    date: '2027-01-02',
+    teams: [
+      { t: 1, site: 'D5089 RO', k: [['عبدالعليم','عبد العليم'],['زياد'],['طه'],['عبدالدايم','عبد الدايم','عبدالديم'],['عصام']] },
+      { t: 2, site: 'D6361 RO', k: [['علام'],['حمادة','حماده'],['كريم'],['عبدالغني','عبد الغني','عبدالغنى']] }
+    ]
+  };
+  function applyPlan(){
+    var b = bridge(); if (!b || !b.addWorkdays) return;
+    try { if (b.planDone && b.planDone()) return; } catch (e) {}
+    var list = [];
+    PLAN.teams.forEach(function (tm) {
+      tm.k.forEach(function (keys) {
+        var s2 = findStaff(b, keys);
+        if (s2) list.push({ date: PLAN.date, staffId: s2.id, site: tm.site, team: tm.t, kind: 'work' });
+      });
+    });
+    if (list.length === 9) { b.addWorkdays(list); if (b.markPlan) b.markPlan(); }
+  }
   function norm(s){return String(s||'').replace(/[\s\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
   function findStaff(b,keys){
     var list=b.staff?b.staff():[];
@@ -301,7 +321,7 @@
       if(b.zeroMaint) b.zeroMaint();
     });
   }
-  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ dropRemoved(); seedOnce(); migrateLinks(); migrateDocs(); }catch(e){} }, ms); });
+  [5000,12000,25000].forEach(function(ms){ setTimeout(function(){ try{ dropRemoved(); seedOnce(); migrateLinks(); migrateDocs(); applyPlan(); }catch(e){} }, ms); });
 
 
   function kindOf(role) {
