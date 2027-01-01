@@ -399,6 +399,38 @@ function drawShareViewer(sh){
   };
 }
 
+function drawBackupBox(sh){
+  var m=bakMeta();
+  sh.innerHTML='<div class="xs" style="font-weight:800;margin-bottom:6px">النسخ الاحتياطية اليومية</div>'+
+    '<div id="bkStat" class="xs muted">آخر نسخة: '+(m.at?fmtDT(m.at):'لسه معملهاش')+'</div>'+
+    (m.err?'<div class="xs" style="color:#a3281f;font-weight:700;margin-top:4px">آخر محاولة فشلت ('+escHtml(m.err)+')</div>':'')+
+    '<button class="btn" id="bkList" style="width:100%;margin-top:8px;padding:9px;font-size:12.5px">استرجاع نسخة</button>'+
+    '<div id="bkItems" style="margin-top:8px"></div>';
+  sh.querySelector('#bkList').onclick=function(){
+    var box=sh.querySelector('#bkItems');
+    box.innerHTML='<div class="xs muted">بيجيب القائمة…</div>';
+    bakList().then(function(list){
+      if(!list.length){box.innerHTML='<div class="xs muted">مفيش نسخ لسه</div>';return}
+      box.innerHTML=list.map(function(x){
+        return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #efe9e0">'+
+          '<div class="xs" style="flex:1">'+escHtml(fmtDT(x.at))+'</div>'+
+          '<button class="btn" data-bk="'+escHtml(x.day)+'" style="padding:6px 10px;font-size:11.5px">استرجاع</button></div>';
+      }).join('');
+      [].slice.call(box.querySelectorAll('[data-bk]')).forEach(function(b){
+        b.onclick=function(){
+          var day=b.getAttribute('data-bk');
+          if(!confirm('استرجاع نسخة '+day+'؟ البيانات الحالية هتتستبدل.'))return;
+          b.disabled=true;b.textContent='بيرجع…';
+          bakRestore(day).then(function(r){
+            if(r.ok){alert('رجعت — هيعيد تحميل التطبيق');location.reload();return}
+            b.disabled=false;b.textContent='استرجاع';alert('مش قادر أرجّع النسخة ('+(r.why||'?')+')');
+          });
+        };
+      });
+    });
+  };
+}
+
 function mountSettings(host,after){
   if(!host)return;
   host.innerHTML='<div class="xs muted">بيتحقق…</div>';
@@ -417,7 +449,12 @@ function mountSettings(host,after){
     var shBox=document.createElement('div');
     shBox.style.marginTop='14px';shBox.style.borderTop='1px solid #e7e0d6';shBox.style.paddingTop='12px';
     host.appendChild(shBox);
-    if(isOwnerEmail(u.email))drawShareOwner(shBox); else drawShareViewer(shBox);
+    if(isOwnerEmail(u.email)){
+      drawShareOwner(shBox);
+      var bkBox=document.createElement('div');
+      bkBox.style.marginTop='14px';bkBox.style.borderTop='1px solid #e7e0d6';bkBox.style.paddingTop='12px';
+      host.appendChild(bkBox);drawBackupBox(bkBox);
+    } else drawShareViewer(shBox);
     drawBioRow(host);
     host.querySelector('#cOut').onclick=function(){
       if(!confirm('خروج من الحساب؟ البيانات على الجهاز زي ما هي، وهتحتاج تدخل تاني.'))return;
@@ -597,6 +634,57 @@ function viewerEnter(pw){
   });
 }
 
+/* ------------------------------------------------ daily auto backup */
+var BAK_LS='c1_bak_day',BAK_AT='c1_bak_at',BAK_ERR='c1_bak_err',BAK_KEEP=7;
+function todayKey(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function bakCol(){return fb.db.collection(F,'acc/'+ownerUidNow()+'/b')}
+function bakRef(day){return fb.db.doc(F,'acc/'+ownerUidNow()+'/b/'+day)}
+function bakMeta(){var o={day:null,at:0,err:null};try{o.day=localStorage.getItem(BAK_LS);o.at=+(localStorage.getItem(BAK_AT)||0);o.err=localStorage.getItem(BAK_ERR)}catch(e){}return o}
+function autoBackup(user){
+  try{
+    if(!user||!isOwnerEmail(user.email))return Promise.resolve({ok:false,why:'viewer'});
+    var today=todayKey(),m=bakMeta();
+    if(m.day===today)return Promise.resolve({ok:true,skipped:true});
+    var st=(V&&V.state)?V.state():null;
+    if(!st||(!(st.staff||[]).length&&!(st.workdays||[]).length))return Promise.resolve({ok:false,why:'empty'});
+    return V.encryptMany([st]).then(function(c){
+      return fb.db.setDoc(bakRef(today),{day:today,at:Date.now(),ct:c[0],v:1});
+    }).then(function(){
+      try{localStorage.setItem(BAK_LS,today);localStorage.setItem(BAK_AT,String(Date.now()));localStorage.removeItem(BAK_ERR)}catch(e){}
+      return bakPrune();
+    }).then(function(){return {ok:true,made:true}})
+      .catch(function(e){try{localStorage.setItem(BAK_ERR,(e&&e.code)||'err')}catch(x){}return {ok:false,why:(e&&e.code)||'err'}});
+  }catch(e){return Promise.resolve({ok:false,why:'err'})}
+}
+function bakList(){
+  return fb.db.getDocs(fb.db.query(bakCol(),fb.db.orderBy('at','desc'))).then(function(sn){
+    var out=[];sn.forEach(function(d){var x=d.data();out.push({day:x.day||d.id,at:x.at||0})});
+    out.sort(function(a,b){return b.at-a.at});
+    return out;
+  }).catch(function(){return []});
+}
+function bakPrune(){
+  return bakList().then(function(list){
+    if(list.length<=BAK_KEEP)return list;
+    var extra=list.slice(BAK_KEEP);
+    return Promise.all(extra.map(function(x){return fb.db.deleteDoc(bakRef(x.day)).catch(function(){})})).then(function(){return list.slice(0,BAK_KEEP)});
+  }).catch(function(){return []});
+}
+function bakRestore(day){
+  return fb.db.getDoc(bakRef(day)).then(function(s){
+    if(!s.exists())return {ok:false,why:'missing'};
+    var d=s.data();
+    return V.decryptMany([d.ct]).then(function(objs){
+      var st=objs[0];
+      if(!st||!st.staff)return {ok:false,why:'bad'};
+      V.set('connect_ops_v1',JSON.stringify(st));
+      V.flush();
+      return {ok:true};
+    });
+  }).catch(function(e){return {ok:false,why:(e&&e.code)||'err'}});
+}
+function fmtDT(ms){try{var d=new Date(ms);return d.toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'})+' — '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+
 var CLOUD={
   cfg:CFG,
   front:function(onDone){
@@ -629,6 +717,7 @@ var CLOUD={
         return pullSince(user,0).then(function(p){
           lastPull=p.last;
           if(p.count)V.save();
+          setTimeout(function(){autoBackup(user)},4000);
           return {ok:true,pushed:n,pulled:p.count};
         });
       });
@@ -656,6 +745,7 @@ var CLOUD={
   },
   shareSync:shareSync,shareEnable:shareEnable,shareDisable:shareDisable,shareStatus:shareStatus,
   viewerEnter:viewerEnter,viewerLoad:viewerLoad,readOnlyOn:readOnlyOn,isOwnerEmail:isOwnerEmail,
+  autoBackup:autoBackup,bakList:bakList,bakRestore:bakRestore,bakMeta:bakMeta,fmtDT:fmtDT,
   devices:listDevices,
   removeDevice:removeDevice,
   deviceName:deviceName
