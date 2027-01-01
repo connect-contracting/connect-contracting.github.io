@@ -272,8 +272,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-01 · 22:50 · الرصيد البنكي';
-window.__VER__='20270101-2250';
+window.__BUILD__='2027-01-01 · 23:10 · تجميع التيمات';
+window.__VER__='20270101-2310';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -290,7 +290,7 @@ window.__VER__='20270101-2250';
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2027-01-01 · 22:50 · الرصيد البنكي');
+var BUILD=(window.__BUILD__||'2027-01-01 · 23:10 · تجميع التيمات');
 var SITELINKS={'D6361':'https://goo.gl/maps/BEn99BX6nLWXAikn7','D5089':'https://goo.gl/maps/Tz4QwRGq747TsjBQ9'};
 function siteUrl(site,rec){
   var k=String(site||'').trim().toUpperCase();
@@ -345,6 +345,7 @@ function monthOf(ds){return (ds||'').slice(0,7)}
 function monthLabel(m){if(!m)return '';var p=m.split('-');return AR_M[(+p[1])-1]+' '+p[0]}
 function monthAdd(m,delta){var p=m.split('-'),d=new Date(+p[0],(+p[1])-1+delta,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)}
 function money(n){n=Number(n)||0;return n.toLocaleString('en-US',{maximumFractionDigits:2})}
+function peopleCount(n){n=+n||0;return n===1?'فرد واحد':n===2?'فردين':n<=10?n+' أفراد':n+' فرد'}
 function dayLabel(ds){try{var p=ds.split('-'),d=new Date(+p[0],(+p[1])-1,+p[2]);return AR_D[d.getDay()]+' '+d.getDate()+' '+AR_M[d.getMonth()]}catch(e){return ds}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function el(id){return document.getElementById(id)}
@@ -670,7 +671,14 @@ function viewHome(){
      '<button class="btn" data-act="add-mnt" style="flex:1">+ صيانة</button>'+
      '<button class="btn" data-act="add-dep" style="flex:1">+ إيداع</button></div>';
   var rec=[];
-  S.workdays.forEach(function(w){if(monthOf(w.date)===m)rec.push({d:w.date,t:'work',x:w})});
+  var wg={};
+  S.workdays.forEach(function(w){
+    if(monthOf(w.date)!==m)return;
+    var tm=w.team||1,loc=String(w.site||w.action||'').trim();
+    var gk=w.date+'|'+tm+'|'+loc;
+    if(!wg[gk]){wg[gk]={d:w.date,t:'wteam',team:tm,site:String(w.site||'').trim(),action:String(w.action||'').trim(),items:[]};rec.push(wg[gk])}
+    wg[gk].items.push(w);
+  });
   S.expenses.forEach(function(w){if(monthOf(w.date)===m)rec.push({d:w.date,t:'exp',x:w})});
   S.maintenance.forEach(function(w){if(monthOf(w.date)===m)rec.push({d:w.date,t:'mnt',x:w})});
   S.deposits.forEach(function(w){if(monthOf(w.date)===m)rec.push({d:w.date,t:'dep',x:w})});
@@ -681,7 +689,15 @@ function viewHome(){
   }else{
     h+='<div class="card">';
     rec.slice(0,10).forEach(function(r){
-      if(r.t==='work'){
+      if(r.t==='wteam'){
+        var nn=r.items.length;
+        var nms=r.items.map(function(w){var pp=staffById(w.staffId);return pp&&pp.name?pp.name:''}).filter(Boolean);
+        h+='<div class="item" data-act="open-team" data-date="'+esc(r.d)+'" data-team="'+r.team+'">'+
+           '<div class="av" style="background:#eef2f7;color:#2f4a6b;font-size:12px;font-weight:800">'+r.team+'</div>'+
+           '<div class="grow"><div class="t">تيم '+r.team+' — '+esc(r.site||r.action||'—')+' — '+peopleCount(nn)+'</div>'+
+           '<div class="d">'+dayLabel(r.d)+' · '+esc(nms.slice(0,4).join('، '))+(nms.length>4?' +'+(nms.length-4):'')+siteLink(r.site,r.items[0])+'</div></div>'+
+           '<span class="pill b">'+nn+'</span></div>';
+      }else if(r.t==='work'){
         var p=staffById(r.x.staffId)||{name:'—'};
         h+='<div class="item" data-act="edit-day" data-id="'+r.x.id+'">'+avHTML(p)+'<div class="grow"><div class="t">'+esc(p.name)+'</div><div class="d">'+dayLabel(r.d)+' · تيم '+(r.x.team||1)+' · '+esc(r.x.site||r.x.action||'')+siteLink(r.x.site,r.x)+'</div></div><span class="pill '+(KIND[r.x.kind]||KIND.work).c+'">'+(KIND[r.x.kind]||KIND.work).t+'</span></div>';
       }else if(r.t==='exp'){
@@ -784,7 +800,7 @@ function viewDays(){
   dates.forEach(function(d){
     var items=byDate[d];
     items.sort(function(a,b){return (a.team||1)-(b.team||1)});
-    h+='<div class="hd"><h2>'+dayLabel(d)+'</h2><div style="display:flex;align-items:center;gap:10px">'+
+    h+='<div class="hd" id="d-'+esc(d)+'"><h2>'+dayLabel(d)+'</h2><div style="display:flex;align-items:center;gap:10px">'+
       '<button class="lnk" data-act="plan-share" data-id="'+d+'">📤 مشاركة</button>'+
       '<span class="pill b">'+items.length+'</span></div></div><div class="card">';
     var lastTeam=null;
@@ -2094,6 +2110,12 @@ document.addEventListener('click',function(ev){
     case 'close': closeSheet(); break;
     case 'add-day': openWorkday(); break;
     case 'edit-day': closeSheet(); openWorkday(id); break;
+    case 'open-team': {
+      U.tab='days'; render();
+      try{var de=document.getElementById('d-'+(b.getAttribute('data-date')||''));if(de)de.scrollIntoView({block:'start'})}catch(e){}
+      try{history.pushState({k:'tab',tab:'days'},'','#days')}catch(e){}
+      break;
+    }
     case 'save-day': {
       var d=sh._collect?sh._collect():null; if(!d)return;
       if(!d.ids.length){toast('اختار اسم واحد على الأقل');return}
