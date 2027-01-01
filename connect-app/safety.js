@@ -213,13 +213,13 @@
     date: '2027-01-02',
     action: 'Rollout ER',
     teams: [
-      { t: 1, site: 'D5089 RO', k: [['عبدالعليم','عبد العليم'],['زياد'],['طه'],['عبدالدايم','عبد الدايم','عبدالديم'],['عصام']] },
-      { t: 2, site: 'D6361 RO', k: [['علام'],['حمادة','حماده'],['كريم'],['عبدالغني','عبد الغني','عبدالغنى']] }
+      { t: 1, site: 'D5089', k: [['عبدالعليم','عبد العليم'],['زياد'],['طه'],['عبدالدايم','عبد الدايم','عبدالديم'],['عصام']] },
+      { t: 2, site: 'D6361', k: [['علام'],['حمادة','حماده'],['كريم'],['عبدالغني','عبد الغني','عبدالغنى']] }
     ]
   };
   function applyPlan(){
     var b = bridge(); if (!b || !b.addWorkdays) return;
-    try { if (b.planDone && b.planDone()) { if (b.fixPlanAction) b.fixPlanAction(PLAN.date, PLAN.action); return; } } catch (e) {}
+    try { if (b.planDone && b.planDone()) { if (b.fixPlanAction) b.fixPlanAction(PLAN.date, PLAN.action); if (b.fixPlanSite) { b.fixPlanSite(PLAN.date,'D5089 RO','D5089'); b.fixPlanSite(PLAN.date,'D6361 RO','D6361'); } return; } } catch (e) {}
     var list = [];
     PLAN.teams.forEach(function (tm) {
       tm.k.forEach(function (keys) {
