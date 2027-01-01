@@ -145,6 +145,7 @@ nav.tabs button.on::after{content:"";position:absolute;margin-top:-6px;width:4px
   box-shadow:0 10px 24px -8px rgba(13,28,46,.55);cursor:pointer
 }
 .fab:active{transform:scale(.95)}
+body.ro .fab{display:none!important}
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(13,28,46,.42);z-index:60;opacity:0;pointer-events:none;transition:opacity .18s}
 .scrim.on{opacity:1;pointer-events:auto}
@@ -282,7 +283,7 @@ window.__VER__='20261226-0712';
 </script>
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=8"></script>
-<script src="cloud.js?v=13"></script>
+<script src="cloud.js?v=14"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
@@ -471,10 +472,12 @@ window.addEventListener('storage',function(ev){
   toast('البيانات اتحدّثت من تاب تاني');
 });
 function save(){
+  if(window.__READONLY)return;
   try{var prev=VAULT.get(KEY);if(prev)VAULT.set(KEY+'_prev',prev);
     try{if(window.SYNCMERGE)SYNCMERGE.stampState(S)}catch(e0){}
     S.updatedAt=Date.now();VAULT.set(KEY,JSON.stringify(S));
   }catch(e){toast('مش قادر أحفظ على الجهاز')}
+  try{if(window.CLOUD&&CLOUD.shareSync)CLOUD.shareSync()}catch(e){}
 }
 window.__CT_BRIDGE = {
   staff: function () { return (S.staff || []).map(function (p) { return { id: p.id, name: p.name, role: p.role || "", photo: p.photo || null }; }); },
@@ -2062,6 +2065,7 @@ document.addEventListener('click',function(ev){
   var b=ev.target.closest?ev.target.closest('[data-act],[data-tab],[data-mo]'):null;
   if(!b)return;
   var act=b.getAttribute('data-act'),id=b.getAttribute('data-id');
+  if(window.__READONLY&&/^(add|edit|save|del|delete|set|reset|zero|trash|restore|backup|fix|mark|seed|rollout|plan-do-share)/.test(act||'')){ev.preventDefault();ev.stopPropagation();try{toast('وضع العرض فقط — التعديل مقفول')}catch(e){}return}
   SHEETKEY=/^(add|edit)-(day|exp|mnt|dep)$/.test(act||'')||act==='set-odo'||act==='set-bal'?{act:act,id:id||null}:null;
   if(b.hasAttribute('data-tab')){U.tab=b.getAttribute('data-tab');render();try{history.pushState({k:'tab',tab:U.tab},'','#'+U.tab)}catch(e){}return}
   if(b.hasAttribute('data-mo')){U.month=monthAdd(U.month,parseInt(b.getAttribute('data-mo'),10));render();return}
@@ -2325,7 +2329,8 @@ window.addEventListener('popstate',function(ev){
 
 el('scrim').addEventListener('click',closeSheet);
 el('btnSettings').addEventListener('click',openSettings);
-el('fab').addEventListener('click',function(){
+el('fab').addEventListener('click',function(ev){
+  if(window.__READONLY){ev.preventDefault();ev.stopPropagation();try{toast('وضع العرض فقط — التعديل مقفول')}catch(e){}return}
   var body='<div class="btnrow" style="flex-direction:column">'+
     '<button class="btn primary wide" data-act="add-day">📅 بلانة اليوم</button>'+
     '<button class="btn wide" data-act="add-exp">🧾 مصروف</button>'+

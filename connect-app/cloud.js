@@ -333,6 +333,66 @@ function passwordSheet(){
   var f1=document.getElementById('cpOld');if(f1)f1.focus();
 }
 
+function escHtml(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function copyText(t){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);alert('اتنسخ — ابعته لخليل');return}}catch(e){}
+  prompt('انسخ المفتاح:',t);
+}
+function drawShareOwner(sh){
+  var k=shareKeyGet();
+  sh.innerHTML='<div class="xs" style="font-weight:800;margin-bottom:6px">مشاركة للعرض</div>'+
+    '<div id="shStat" class="xs muted">…</div><div id="shBox" style="margin-top:8px"></div>';
+  shareStatus().then(paint);
+  function paint(st){
+    var s1=sh.querySelector('#shStat');
+    if(s1)s1.textContent=st.on?('المشاركة مفعّلة'+(st.at?(' — آخر تحديث '+fmt(st.at)):'')):(st.exists?'المشاركة متوقفة':'المشاركة مقفولة');
+    var box=sh.querySelector('#shBox'); if(!box)return;
+    if(!shareKeyGet()){
+      box.innerHTML='<button class="btn primary" id="shOn" style="width:100%;padding:11px;font-size:13px">🔗 تفعيل المشاركة وإنشاء مفتاح</button>'+
+        '<div class="xs muted" style="margin-top:6px;line-height:1.7">هيتولد مفتاح مشاهدة تبعته لخليل مرة واحدة. أي تعديل عندك بعد كده بيظهر عنده قراءة فقط.</div>';
+      box.querySelector('#shOn').onclick=function(){
+        var bt=this;bt.disabled=true;bt.textContent='بيجهّز…';
+        shareEnable().then(function(r){
+          if(!r.ok){bt.disabled=false;bt.textContent='🔗 تفعيل المشاركة وإنشاء مفتاح';alert('مش قادر أفعّل المشاركة — جرّب تاني');return}
+          paint({on:true,at:Date.now()});
+        });
+      };
+      return;
+    }
+    k=shareKeyGet();
+    box.innerHTML='<div class="xs" style="font-weight:800;margin-bottom:4px">مفتاح المشاهدة (ابعته لخليل)</div>'+
+      '<div style="direction:ltr;text-align:center;font-family:monospace;font-size:13px;font-weight:800;background:#f3efe8;border-radius:10px;padding:9px;letter-spacing:1px">'+escHtml(k)+'</div>'+
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="shCopy" style="flex:1;padding:9px;font-size:12.5px">نسخ المفتاح</button><button class="btn" id="shOff" style="flex:1;padding:9px;font-size:12.5px">إيقاف المشاركة</button></div>'+
+      '<button class="btn" id="shNow" style="width:100%;margin-top:8px;padding:9px;font-size:12.5px">تحديث النسخة الآن</button>';
+    var c=box.querySelector('#shCopy');if(c)c.onclick=function(){copyText(k)};
+    var o=box.querySelector('#shOff');if(o)o.onclick=function(){
+      if(!confirm('إيقاف المشاركة؟ خليل مش هيشوف أي حاجة بعد كده.'))return;
+      shareDisable().then(function(){shareKeySet('');shareStatus().then(paint)});
+    };
+    var n=box.querySelector('#shNow');if(n)n.onclick=function(){
+      var bt=this;bt.disabled=true;bt.textContent='بيحدّث…';
+      sharePublish().then(function(r){bt.disabled=false;bt.textContent='تحديث النسخة الآن';alert(r.ok?'النسخة اتحدّثت':'مش قادر أحدّث — جرّب تاني')});
+    };
+  }
+}
+function drawShareViewer(sh){
+  sh.innerHTML='<div class="xs" style="font-weight:800;margin-bottom:6px">حساب مشاهدة</div>'+
+    '<div class="xs muted" style="line-height:1.7;margin-bottom:8px">انت داخل بوضع العرض فقط — التعديل مقفول.</div>'+
+    '<div class="xs" style="font-weight:700;margin-bottom:4px">مفتاح المشاهدة</div>'+
+    '<input id="shVK" value="'+escHtml(shareKeyGet())+'" style="width:100%;box-sizing:border-box;border:1px solid #ded7cc;border-radius:10px;padding:10px;font-size:13px;text-align:center;direction:ltr">'+
+    '<button class="btn primary" id="shVGo" style="width:100%;margin-top:8px;padding:10px;font-size:12.5px">فتح / تحديث البيانات</button>';
+  var b=sh.querySelector('#shVGo');if(b)b.onclick=function(){
+    var v=(sh.querySelector('#shVK').value||'').trim().toUpperCase();
+    if(!v)return;
+    var bt=this;bt.disabled=true;bt.textContent='بيفتح…';
+    viewerLoad(v).then(function(r){
+      if(r.ok){shareKeySet(v);alert('البيانات اتحدّثت');location.reload();return}
+      bt.disabled=false;bt.textContent='فتح / تحديث البيانات';
+      alert(r.why==='off'?'المشاركة متوقفة دلوقتي':'المفتاح غلط — جرّب تاني');
+    });
+  };
+}
+
 function mountSettings(host,after){
   if(!host)return;
   host.innerHTML='<div class="xs muted">بيتحقق…</div>';
@@ -348,6 +408,10 @@ function mountSettings(host,after){
       '<button class="btn" id="cOut" style="padding:8px 14px;font-size:12.5px">خروج</button></div>';
     var cp=host.querySelector('#cPass');
     if(cp)cp.onclick=passwordSheet;
+    var shBox=document.createElement('div');
+    shBox.style.marginTop='14px';shBox.style.borderTop='1px solid #e7e0d6';shBox.style.paddingTop='12px';
+    host.appendChild(shBox);
+    if(isOwnerEmail(u.email))drawShareOwner(shBox); else drawShareViewer(shBox);
     drawBioRow(host);
     host.querySelector('#cOut').onclick=function(){
       if(!confirm('خروج من الحساب؟ البيانات على الجهاز زي ما هي، وهتحتاج تدخل تاني.'))return;
@@ -362,6 +426,7 @@ function mountSettings(host,after){
 /* called with the password just typed at sign-in: it becomes the data key */
 function afterSignIn(user,pw,after){
   if(!V&&window.VAULT)V=window.VAULT;
+  if(user&&!isOwnerEmail(user.email))return viewerEnter(pw).then(function(r){if(after)after();return r});
   return unify(pw).then(function(r){
     if(!r.ok){
       alert(r.why==='old'?'باسورد البيانات القديم غلط — البيانات زي ما هي، جرّب تاني.'
@@ -387,6 +452,139 @@ function updatePassword(oldP,newP){
   });
 }
 
+/* --------------------------------------------------- viewer sharing */
+var OWNER_EMAILS=['ayman.darwesh22@gmail.com','ayman.darwesh@connect-cont.com'];
+var SHARE_OWNER='nRjO6Pfv2bMxD5480HwrrKN91ta2';
+var SHARE_LS='c1_share_key';
+
+function isOwnerEmail(e){return OWNER_EMAILS.indexOf(String(e||'').toLowerCase())>=0}
+function shareRef(){return fb.db.doc(F,'share/'+SHARE_OWNER)}
+function shareKeyGet(){try{return localStorage.getItem(SHARE_LS)||''}catch(e){return ''}}
+function shareKeySet(v){try{if(v)localStorage.setItem(SHARE_LS,v);else localStorage.removeItem(SHARE_LS)}catch(e){}}
+function newViewerKey(){
+  var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=rnd(20),s='';
+  for(var i=0;i<20;i++)s+=A[b[i]%A.length];
+  return s.slice(0,5)+'-'+s.slice(5,10)+'-'+s.slice(10,15)+'-'+s.slice(15,20);
+}
+function unb64(s){
+  var t=String(s||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(t.length%4)t+='=';
+  var bin=atob(t),a=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return a;
+}
+function deriveShare(pass,saltBytes){
+  var enc=new TextEncoder();
+  return crypto.subtle.importKey('raw',enc.encode(String(pass||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()),{name:'PBKDF2'},false,['deriveKey'])
+    .then(function(base){return crypto.subtle.deriveKey({name:'PBKDF2',salt:saltBytes,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])});
+}
+function shareEncrypt(key,obj){
+  var iv=rnd(12);
+  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(JSON.stringify(obj))).then(function(ct){
+    return {iv:b64u(iv),ct:b64u(ct)};
+  });
+}
+function shareDecrypt(key,ivB64,ctB64){
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(ivB64)},key,unb64(ctB64)).then(function(pt){
+    return JSON.parse(new TextDecoder().decode(pt));
+  });
+}
+function sharePublish(){
+  var k=shareKeyGet();
+  if(!k||!A||!A.currentUser)return Promise.resolve({ok:false,why:'nokey'});
+  var state=V.state()||{},salt=rnd(16);
+  return deriveShare(k,salt).then(function(key){
+    return shareEncrypt(key,state).then(function(e){
+      return fb.db.setDoc(shareRef(),{on:true,salt:b64u(salt),iv:e.iv,ct:e.ct,at:Date.now(),by:A.currentUser.email});
+    });
+  }).then(function(){return {ok:true}}).catch(function(err){return {ok:false,why:(err&&err.code)||'err'}});
+}
+var shareTimer=null;
+function shareSync(){
+  try{
+    if(!A||!A.currentUser||!isOwnerEmail(A.currentUser.email))return;
+    if(!shareKeyGet())return;
+    clearTimeout(shareTimer);
+    shareTimer=setTimeout(function(){sharePublish()},2500);
+  }catch(e){}
+}
+function shareEnable(){
+  var k=newViewerKey();
+  shareKeySet(k);
+  return sharePublish().then(function(r){return r.ok?{ok:true,key:k}:r});
+}
+function shareDisable(){
+  shareKeySet('');
+  return fb.db.setDoc(shareRef(),{on:false,ct:null,at:Date.now()},{merge:true})
+    .then(function(){return {ok:true}}).catch(function(e){return {ok:false,err:(e&&e.code)||'err'}});
+}
+function shareStatus(){
+  return fb.db.getDoc(shareRef()).then(function(s){
+    var d=s.exists()?s.data():{};
+    return {exists:s.exists(),on:!!d.on,at:d.at||0};
+  }).catch(function(){return {exists:false,on:false}});
+}
+function readOnlyOn(){
+  window.__READONLY=true;
+  try{document.body.classList.add('ro')}catch(e){}
+  var b=document.getElementById('roBar');
+  if(!b){
+    b=document.createElement('div');b.id='roBar';
+    b.setAttribute('style','position:fixed;top:0;left:0;right:0;z-index:9999;background:#0d1c2e;color:#fff;font-family:inherit;font-size:12px;font-weight:800;text-align:center;padding:7px 10px;direction:rtl');
+    b.textContent='وضع العرض فقط — البيانات للقراءة، والتعديل مقفول';
+    document.body.appendChild(b);
+    try{document.body.style.paddingTop='32px'}catch(e){}
+  }
+}
+function viewerApply(state){
+  readOnlyOn();
+  V.merge({state:state||{},del:{}});
+  V.save();
+  V.start();
+}
+function viewerLoad(key){
+  return fb.db.getDoc(shareRef()).then(function(s){
+    if(!s.exists())return {ok:false,why:'off'};
+    var d=s.data();
+    if(!d.on||!d.ct)return {ok:false,why:'off'};
+    return deriveShare(key,unb64(d.salt)).then(function(k){
+      return shareDecrypt(k,d.iv,d.ct).then(function(st){viewerApply(st);return {ok:true}});
+    });
+  }).catch(function(e){return {ok:false,why:(e&&e.code)||'err'}});
+}
+function viewerKeyGate(cb){
+  gate('<div class="c-sub">انت داخل بحساب مشاهدة. اكتب مفتاح المشاهدة اللي بعتهولك صاحب الحساب مرة واحدة، وهيتحفظ على الجهاز ده.</div>'+
+    '<div class="c-lab">مفتاح المشاهدة</div><input id="cVK" type="text" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" style="text-align:center;direction:ltr;letter-spacing:1px">'+
+    '<div class="c-err" id="cErr"></div>'+
+    '<button class="c-btn" id="cVKGo">فتح</button>');
+  var i=$('cVK');if(i)i.focus();
+  $('cVKGo').onclick=function(){
+    var v=(i.value||'').trim().toUpperCase();
+    if(v.length<8){cerr('المفتاح مش كامل');return}
+    $('cVKGo').disabled=true;$('cVKGo').textContent='بيفتح…';
+    viewerLoad(v).then(function(r){
+      if(r.ok){shareKeySet(v);closeGate();cb&&cb(true);return}
+      $('cVKGo').disabled=false;$('cVKGo').textContent='فتح';
+      cerr(r.why==='off'?'المشاركة متوقفة دلوقتي — كلّم صاحب الحساب':'المفتاح غلط — جرّب تاني');
+    });
+  };
+}
+function viewerEnter(pw){
+  if(!V&&window.VAULT)V=window.VAULT;
+  var open=V.hasStore()?V.openWithPassword(pw,V.salt()):V.openWithPassword(pw,b64u(rnd(16)));
+  return open.then(function(r){
+    if(!r.ok)return {ok:false,why:'pw'};
+    var k=shareKeyGet();
+    if(!k){viewerKeyGate();return {ok:false,why:'needkey'}}
+    return viewerLoad(k).then(function(res){
+      if(res.ok)return {ok:true};
+      if(res.why==='off'){alert('المشاركة متوقفة دلوقتي — كلّم صاحب الحساب.');return res}
+      viewerKeyGate();
+      return {ok:false,why:'needkey'};
+    });
+  });
+}
+
 var CLOUD={
   cfg:CFG,
   front:function(onDone){
@@ -405,6 +603,7 @@ var CLOUD={
   signIn:function(cb){load().then(function(){signInScreen(cb)}).catch(function(){cb&&cb(null)})},
   signOut:function(){return load().then(function(){return fb.auth.signOut()})},
   start:function(user){
+    if(user&&!isOwnerEmail(user.email))return Promise.resolve({ok:false,why:'viewer'});
     if(unsub){unsub();unsub=null}
     touchDevice(user);
     return ensureAccount(user).then(function(a){
@@ -425,6 +624,7 @@ var CLOUD={
   },
   sync:function(user){
     if(syncing||!user)return Promise.resolve({ok:false});
+    if(!isOwnerEmail(user.email))return Promise.resolve({ok:false,why:'viewer'});
     syncing=true;
     return pushAll(user).then(function(n){
       return pullSince(user,lastPull).then(function(p){
@@ -442,6 +642,8 @@ var CLOUD={
       });
     });
   },
+  shareSync:shareSync,shareEnable:shareEnable,shareDisable:shareDisable,shareStatus:shareStatus,
+  viewerEnter:viewerEnter,viewerLoad:viewerLoad,readOnlyOn:readOnlyOn,isOwnerEmail:isOwnerEmail,
   devices:listDevices,
   removeDevice:removeDevice,
   deviceName:deviceName
