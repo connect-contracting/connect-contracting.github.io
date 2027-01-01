@@ -524,6 +524,18 @@ window.__CT_BRIDGE = {
     if (added) { try { save(); } catch (e) {} }
     return added;
   },
+  fixPlanAction: function (date, action) {
+    var n = 0;
+    (S.workdays || []).forEach(function (w) { if (w.date === date && !w.action) { w.action = action; n++; } });
+    if (n) { try { save(); } catch (e) {} }
+    return n;
+  },
+  fixPlanSite: function (date, from, to) {
+    var n = 0;
+    (S.workdays || []).forEach(function (w) { if (w.date === date && w.site === from) { w.site = to; n++; } });
+    if (n) { try { save(); } catch (e) {} }
+    return n;
+  },
   planDone: function () { return !!(S.flags && S.flags.plan2jan); },
   markPlan: function () { S.flags = S.flags || {}; S.flags.plan2jan = 1; try { save(); } catch (e) {} },
   seedDone: function () { return !!(S.flags && S.flags.safetySeed1); },
