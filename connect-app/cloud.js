@@ -706,6 +706,7 @@ var CLOUD={
     if(user&&!isOwnerEmail(user.email))return Promise.resolve({ok:false,why:'viewer'});
     if(unsub){unsub();unsub=null}
     touchDevice(user);
+    setTimeout(function(){autoBackup(user)},5000);
     return ensureAccount(user).then(function(a){
       var mine=V.salt();
       if(a.salt&&a.salt!==mine)return {ok:false,why:'salt'};
@@ -717,7 +718,6 @@ var CLOUD={
         return pullSince(user,0).then(function(p){
           lastPull=p.last;
           if(p.count)V.save();
-          setTimeout(function(){autoBackup(user)},4000);
           return {ok:true,pushed:n,pulled:p.count};
         });
       });
