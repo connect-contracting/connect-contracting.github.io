@@ -211,6 +211,7 @@
   /* ---------- بلانة ٢ يناير ٢٠٢٧ (اتسجلت مرة واحدة) ---------- */
   var PLAN = {
     date: '2027-01-02',
+    action: 'Rollout ER',
     teams: [
       { t: 1, site: 'D5089 RO', k: [['عبدالعليم','عبد العليم'],['زياد'],['طه'],['عبدالدايم','عبد الدايم','عبدالديم'],['عصام']] },
       { t: 2, site: 'D6361 RO', k: [['علام'],['حمادة','حماده'],['كريم'],['عبدالغني','عبد الغني','عبدالغنى']] }
@@ -218,12 +219,12 @@
   };
   function applyPlan(){
     var b = bridge(); if (!b || !b.addWorkdays) return;
-    try { if (b.planDone && b.planDone()) return; } catch (e) {}
+    try { if (b.planDone && b.planDone()) { if (b.fixPlanAction) b.fixPlanAction(PLAN.date, PLAN.action); return; } } catch (e) {}
     var list = [];
     PLAN.teams.forEach(function (tm) {
       tm.k.forEach(function (keys) {
         var s2 = findStaff(b, keys);
-        if (s2) list.push({ date: PLAN.date, staffId: s2.id, site: tm.site, team: tm.t, kind: 'work' });
+        if (s2) list.push({ date: PLAN.date, staffId: s2.id, site: tm.site, team: tm.t, kind: 'work', action: PLAN.action });
       });
     });
     if (list.length === 9) { b.addWorkdays(list); if (b.markPlan) b.markPlan(); }
