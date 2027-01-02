@@ -437,7 +437,9 @@
     var body = list.map(function (x) {
       var lk = (d0[x.p.id] || {}).links || {};
       var chips = x.st.rows.map(function (r) {
-        var href = lk[r.req.k];
+        /* no certificate file for this requirement: the chip opens the Drive
+           folder that holds the certificates, so every chip is still a link. */
+        var href = lk[r.req.k] || FOLDER;
         var c = chip(r.st.level, r.req.t + ': ' + r.st.text + (href ? ' 🔗' : ''));
         if (!href) return c;
         return '<a href="' + String(href).replace(/"/g, '%22') + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">' + c + '</a>';
