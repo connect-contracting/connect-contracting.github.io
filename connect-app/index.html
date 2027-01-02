@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 08:15 · ربط الجهاز';
-window.__VER__='20270102-0915';
+window.__BUILD__='2027-01-02 · 10:20 · صفحة التتبع';
+window.__VER__='20270102-1020';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -288,7 +288,7 @@ window.__VER__='20270102-0915';
 </script>
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=9"></script>
-<script src="cloud.js?v=25"></script>
+<script src="cloud.js?v=26"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
@@ -610,7 +610,7 @@ var U={tab:'home',month:thisMonth(),expCat:'all',carFilter:'all',payOpen:null,st
 /* ------------------------------------------------------------------ render */
 function render(){
   try{autoBackupRun()}catch(e){}
-  var tabs=[['home','الرئيسية','M3 11.5 12 4l9 7.5M5 10v9h14v-9'],['days','البلانة','M8 3v3M16 3v3M4 8h16M4 6h16v14H4z'],['pay','المرتبات','M2 7h20v10H2zM6 12h.01M18 12h.01M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8'],['cars','العربيات','M5 17h14M6.5 17l1.6-5.2A2 2 0 0 1 10 10.5h4a2 2 0 0 1 1.9 1.3L17.5 17M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M16 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3'],['exp','المصاريف','M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],['dep','الإيداعات','M12 3v12M7 10l5 5 5-5M4 19h16']];
+  var tabs=[['home','الرئيسية','M3 11.5 12 4l9 7.5M5 10v9h14v-9'],['days','البلانة','M8 3v3M16 3v3M4 8h16M4 6h16v14H4z'],['pay','المرتبات','M2 7h20v10H2zM6 12h.01M18 12h.01M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8'],['cars','العربيات','M5 17h14M6.5 17l1.6-5.2A2 2 0 0 1 10 10.5h4a2 2 0 0 1 1.9 1.3L17.5 17M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M16 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3'],['trk','التتبع','M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 1 1 13 0c0 4.8-6.5 11-6.5 11zM12 7.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2'],['exp','المصاريف','M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],['dep','الإيداعات','M12 3v12M7 10l5 5 5-5M4 19h16']];
   el('tabs').innerHTML=tabs.map(function(t){
     return '<button data-tab="'+t[0]+'" class="'+(U.tab===t[0]?'on':'')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="'+t[2]+'"/></svg>'+t[1]+'</button>';
   }).join('');
@@ -619,6 +619,7 @@ function render(){
   else if(U.tab==='days')v.innerHTML=viewDays();
   else if(U.tab==='pay')v.innerHTML=viewPay();
   else if(U.tab==='cars')v.innerHTML=viewCars();
+  else if(U.tab==='trk')v.innerHTML=viewTracking();
   else if(U.tab==='dep')v.innerHTML=viewDeposits();
   else v.innerHTML=viewExpenses();
   window.scrollTo({top:0});
@@ -907,6 +908,89 @@ function paperChip(p){
   var fg=days<0?'#c0392b':days<=w?'#a8650f':'#1e7b4d';
   var txt=days<0?'منتهي':days<=w?('باقي '+days+' يوم'):'ساري';
   return '<span style="background:'+bg+';color:'+fg+';font-weight:800;font-size:10.5px;padding:2px 7px;border-radius:999px;margin-inline-start:6px">'+txt+'</span>';
+}
+/* --------------------------------------------------------------- tracking --
+   Positions come from the car-watch agent: one plain document per car in
+   Firestore `tracking/{plate}`. The app never calls the fleet portal; it only
+   reads what was written and always says when the reading was taken. Nothing
+   is filled in: a missing reading shows as missing. */
+var TRKSITE={'2895':{code:'D6361',lat:30.472028,lon:30.997028,area:'الحمول'},
+             '9341':{code:'D5089',lat:31.215167,lon:30.852361,area:'الرياض'}};
+var TRK={docs:{},at:0,busy:false,err:'',loaded:false};
+var TRKSTALE=45; /* minutes after which a reading is called old */
+function trkPlate(p){var d=String(p==null?'':p).replace(/\D/g,'');return d?d.slice(-4):''}
+function trkSite(c){return TRKSITE[trkPlate(c.plate)]||TRKSITE[trkPlate(c.name)]||null}
+function trkMin(ms){var m=Math.round((Date.now()-ms)/60000);return isFinite(m)&&m>0?m:0}
+function trkAgo(ms){var m=trkMin(ms);if(m<1)return 'الآن';if(m<60)return 'منذ '+m+' دقيقة';var h=Math.floor(m/60),r=m%60;return 'منذ '+h+' ساعة'+(r?' و'+r+' د':'')}
+function trkClock(v){if(!v)return '';var d=(v instanceof Date)?v:new Date(v);if(isNaN(d.getTime()))return '';try{return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function trkNum(v){if(v==null||v==='')return null;var n=Number(v);return isFinite(n)?n:null}
+function trkRead(d){ /* normalise one document, tolerating field aliases */
+  if(!d)return null;
+  var place=d.place||d.address||d.position||d.location||'';
+  var road=trkNum(d.road_km!=null?d.road_km:(d.distance_km!=null?d.distance_km:d.km));
+  var etaMin=trkNum(d.eta_min!=null?d.eta_min:d.eta);
+  var readMs=null,rv=d.reading_ts||d.ts||d.updated_ms;
+  if(rv!=null){var t=(typeof rv==='number')?rv:Date.parse(rv);if(isFinite(t))readMs=t}
+  var etaAt=d.eta_at||null;
+  return {plate:trkPlate(d.plate||d.__id||''),driver:d.driver||'',site:d.site||'',place:String(place||''),
+          road:road,etaMin:etaMin,etaAt:etaAt,readMs:readMs,status:String(d.status||''),raw:d};
+}
+function trkFetch(){
+  if(TRK.busy)return;
+  TRK.busy=true;TRK.err='';render();
+  function done(r){
+    TRK.busy=false;
+    if(r&&r.ok){var m={};(r.docs||[]).forEach(function(d){var x=trkRead(d);if(x&&x.plate)m[x.plate]=x});TRK.docs=m;TRK.at=Date.now();TRK.loaded=true}
+    else TRK.err=(r&&r.why)||'err';
+    try{render()}catch(e){}
+  }
+  try{
+    if(!window.CLOUD||!CLOUD.tracking){TRK.busy=false;TRK.err='nosync';render();return}
+    CLOUD.tracking().then(done).catch(function(e){done({ok:false,why:(e&&e.code)||'err'})});
+  }catch(e){TRK.busy=false;TRK.err='err';render()}
+}
+function trkRow(k,v,strong){return '<div class="row" style="gap:6px;margin-top:5px"><div class="xs muted" style="flex:0 0 96px">'+k+'</div><div class="'+(strong?'':'xs')+'" style="font-weight:'+(strong?'800':'700')+';flex:1">'+v+'</div></div>'}
+function trkCard(c){
+  var site=trkSite(c),plate=trkPlate(c.plate),r=TRK.docs[plate]||null;
+  var title=esc((c.driver?c.driver+' · ':'')+c.name);
+  var h='<div class="card pad" style="margin-bottom:10px">';
+  h+='<div class="row"><div class="grow"><div style="font-weight:800;font-size:15px">'+title+'</div>'+
+     '<div class="xs muted">'+esc(c.plate||'')+(site?' · '+site.code+' · '+esc(site.area):'')+'</div></div>';
+  var chip='';
+  if(r){ if(r.status==='arrived')chip='<span class="pill g">وصل الموقع</span>';
+         else if(r.status==='moving')chip='<span class="pill b">في الطريق</span>';
+         else if(r.status==='test')chip='<span class="pill a">بيانات تجريبية</span>';
+         else chip='<span class="pill">قراءة</span>'; }
+  h+=chip+'</div>';
+  if(!r){
+    h+='<div class="xs" style="margin-top:9px;color:var(--muted)">مفيش قراءة لسه للعربية دي.</div>';
+  }else{
+    if(r.place)h+=trkRow('آخر موقع','<span style="font-size:14px">'+esc(r.place)+'</span>',true);
+    if(r.road!=null)h+=trkRow('باقي على الموقع',money(r.road)+' كم');
+    var etaTxt='—';
+    if(r.etaAt){var c1=trkClock(r.etaAt);if(c1)etaTxt='الساعة '+c1}
+    else if(r.etaMin!=null)etaTxt='بعد '+r.etaMin+' دقيقة';
+    h+=trkRow('الوصول المتوقع',etaTxt);
+    if(r.readMs){var age=trkMin(r.readMs);
+      h+=trkRow('آخر قراءة','<span style="'+(age>TRKSTALE?'color:#a3281f;font-weight:800':'')+'">'+(trkClock(r.readMs)?trkClock(r.readMs)+' · ':'')+trkAgo(r.readMs)+(age>TRKSTALE?' · قراءة قديمة':'')+'</span>');
+    }else h+=trkRow('آخر قراءة','—');
+  }
+  if(site)h+='<div style="margin-top:9px"><a class="maplnk" href="https://www.google.com/maps?q='+site.lat+','+site.lon+'" target="_blank" rel="noopener">📍 موقع '+site.code+'</a></div>';
+  h+='</div>';
+  return h;
+}
+function viewTracking(){
+  var h='<div class="hd"><h2>🛰️ التتبع</h2><button class="lnk" data-act="trk-refresh"'+((TRK.busy)?' disabled':'')+'>'+(TRK.busy?'جارٍ التحديث…':'↻ تحديث')+'</button></div>';
+  h+='<div class="xs muted" style="margin:-4px 0 10px">آخر تحديث: '+(TRK.at?trkClock(TRK.at):'—')+'</div>';
+  if(TRK.err==='signin')h+=emptyBox('مش مسجل دخول','سجّل الدخول عشان تشوف قراءات العربيات.');
+  else if(TRK.err==='nosync')h+=emptyBox('المزامنة مقفولة','قراءات التتبع بتيجي من حساب الشركة. راجع الإعدادات.');
+  else if(TRK.err&&TRK.err!=='err')h+=emptyBox('مش عارف أقرا القراءات','حاول تحدّث تاني. ('+esc(TRK.err)+')');
+  else if(TRK.err==='err')h+=emptyBox('مش عارف أقرا القراءات','حاول تحدّث تاني.');
+  var cars=(S.cars||[]);
+  if(!cars.length)h+=emptyBox('مفيش عربيات','ضيف العربيات الأول من صفحة العربيات.');
+  cars.forEach(function(c){h+=trkCard(c)});
+  h+='<div class="xs muted" style="margin:2px 4px 14px;line-height:1.7">القراءات بتيجي من متابعة العربيات ومحدّثة كل شوية. لو الرقم قديم، التطبيق بيقولك وقت آخر قراءة ومش بيخمّن مكان.</div>';
+  return h;
 }
 function viewCars(){
   var h='<div class="hd"><h2>🚗 العربيات</h2><button class="lnk" data-act="add-mnt">+ صيانة</button></div>';
@@ -2148,7 +2232,7 @@ document.addEventListener('click',function(ev){
   var act=b.getAttribute('data-act'),id=b.getAttribute('data-id');
   if(window.__READONLY&&/^(add|edit|save|del|delete|set|reset|zero|trash|restore|backup|fix|mark|seed|rollout|plan-do-share)/.test(act||'')){ev.preventDefault();ev.stopPropagation();try{toast('وضع العرض فقط — التعديل مقفول')}catch(e){}return}
   SHEETKEY=/^(add|edit)-(day|exp|mnt|dep)$/.test(act||'')||act==='set-odo'||act==='set-bal'?{act:act,id:id||null}:null;
-  if(b.hasAttribute('data-tab')){U.tab=b.getAttribute('data-tab');render();try{history.pushState({k:'tab',tab:U.tab},'','#'+U.tab)}catch(e){}return}
+  if(b.hasAttribute('data-tab')){U.tab=b.getAttribute('data-tab');render();if(U.tab==='trk'&&(!TRK.loaded||Date.now()-TRK.at>120000))trkFetch();try{history.pushState({k:'tab',tab:U.tab},'','#'+U.tab)}catch(e){}return}
   if(b.hasAttribute('data-mo')){U.month=monthAdd(U.month,parseInt(b.getAttribute('data-mo'),10));render();return}
   var sh=el('sheet');
   switch(act){
@@ -2225,6 +2309,7 @@ document.addEventListener('click',function(ev){
     case 'add-mnt': openMaint(); break;
     case 'add-mnt-car': openMaint(null,id); break;
     case 'go-cars': U.tab='cars'; render(); break;
+    case 'trk-refresh': trkFetch(); break;
     case 'set-odo': closeSheet(); openOdo(id); break;
     case 'quick-parse': {
       var line=((el('q_line')||{}).value||'').trim();
@@ -2469,7 +2554,7 @@ el('fab').addEventListener('click',function(ev){
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()});
 function applyHash(){var h=(location.hash||'').replace(/^#/,'');var parts=h.split('/');
- if(['home','days','pay','cars','exp','dep'].indexOf(parts[0])>=0)U.tab=parts[0];
+ if(['home','days','pay','cars','trk','exp','dep'].indexOf(parts[0])>=0)U.tab=parts[0];
  if(parts[1]&&/^\d{4}-\d{2}$/.test(parts[1])){U.month=parts[1];return true}
  return false}
 (function(){applyHash();})();
@@ -2479,7 +2564,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 PENDING_IMPORT=readImportPayload();
 if(PENDING_IMPORT&&PENDING_IMPORT.items&&PENDING_IMPORT.items.length)cleanImportURL();
 var __h0=(location.hash||'').replace(/^#/,'');
-var __sec=/^(home|days|pay|cars|exp|dep)(\/|$)/.test(__h0);
+var __sec=/^(home|days|pay|cars|trk|exp|dep)(\/|$)/.test(__h0);
 try{history.replaceState({k:__sec?'admin':'choose'},'','#'+(__sec?__h0:'choose'))}catch(e){}
 render();
 /* one chooser per app open: pick التراكر or الإدارة, and come back with one tap.
