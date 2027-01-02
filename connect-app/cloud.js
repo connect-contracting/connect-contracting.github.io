@@ -713,6 +713,19 @@ function bakRestore(day){
 }
 function fmtDT(ms){try{var d=new Date(ms);return d.toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'})+' — '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 
+/* Read the plain `tracking` collection (written by the car-watch agent).
+   Server-first so the manual refresh never shows a cached document. */
+function loadTracking(){
+  return load().then(function(){
+    if(!A||!A.currentUser)return {ok:false,why:'signin',docs:[]};
+    var col=fb.db.collection(F,'tracking');
+    var req=(fb.db.getDocsFromServer||fb.db.getDocs)(col);
+    return req.then(function(sn){
+      var out=[];sn.forEach(function(d){var o=d.data()||{};o.__id=d.id;out.push(o)});
+      return {ok:true,docs:out};
+    }).catch(function(e){return {ok:false,why:(e&&e.code)||'err',docs:[]}});
+  }).catch(function(e){return {ok:false,why:(e&&e.code)||'err',docs:[]}});
+}
 var CLOUD={
   cfg:CFG,
   front:function(onDone){
@@ -821,7 +834,7 @@ var CLOUD={
   shareSync:shareSync,shareEnable:shareEnable,shareDisable:shareDisable,shareStatus:shareStatus,
   viewerEnter:viewerEnter,viewerLoad:viewerLoad,readOnlyOn:readOnlyOn,isOwnerEmail:isOwnerEmail,
   autoBackup:autoBackup,bakList:bakList,bakRestore:bakRestore,bakMeta:bakMeta,fmtDT:fmtDT,
-  devices:listDevices,
+  devices:listDevices,tracking:loadTracking,
   removeDevice:removeDevice,
   deviceName:deviceName
 };
