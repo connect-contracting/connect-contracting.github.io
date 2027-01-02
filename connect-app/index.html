@@ -281,8 +281,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 20:45 · الدخول قبل أي حاجة';
-window.__VER__='20270102-2045';
+window.__BUILD__='2027-01-02 · 20:55 · حماية الرصيد من الصفر';
+window.__VER__='20270102-2055';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -292,7 +292,7 @@ window.__VER__='20270102-2045';
 }catch(e){}})();
 </script>
 <script src="photos.js?v=8"></script>
-<script src="sync.js?v=9"></script>
+<script src="sync.js?v=10"></script>
 <script src="cloud.js?v=26"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
@@ -2446,7 +2446,7 @@ document.addEventListener('click',function(ev){
     case 'set-bal': closeSheet(); openBalance(id); break;
     case 'save-bal': {
       var bv=sh._collect?sh._collect():null;if(!bv)return;
-      var a0=accById(id);if(a0){a0.balance=bv.balance;a0.updatedAt=todayISO()}
+      var a0=accById(id);if(a0){a0.balance=bv.balance;a0.updatedAt=todayISO();a0.zeroed=(bv.balance===0)}
       save();closeSheet();render();toast('تم تحديث الرصيد');
       break;
     }
