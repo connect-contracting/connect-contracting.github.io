@@ -277,7 +277,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
 window.__BUILD__='2027-01-02 · 08:15 · ربط الجهاز';
-window.__VER__='20270102-0830';
+window.__VER__='20270102-0845';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -287,8 +287,8 @@ window.__VER__='20270102-0830';
 }catch(e){}})();
 </script>
 <script src="photos.js?v=8"></script>
-<script src="sync.js?v=8"></script>
-<script src="cloud.js?v=22"></script>
+<script src="sync.js?v=9"></script>
+<script src="cloud.js?v=23"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
@@ -647,6 +647,9 @@ function syncStrip(){
   var C=window.CLOUD;if(!C||!C.status)return '';
   var s={};try{s=C.status()||{}}catch(e){}
   var u=null;try{u=C.currentUser()}catch(e){}
+  /* Firebase hands the saved session back a moment after start-up. Until it does,
+     showing "not signed in" is a lie that then flips to "synced": show nothing yet. */
+  if(!u&&C.authKnown&&!C.authKnown())return '';
   var tone='#8a8f98',txt='',btn='';
   if(!u){
     tone='#a3281f';txt='البيانات على الجهاز ده بس — مش مسجل دخول';
@@ -659,9 +662,12 @@ function syncStrip(){
   } else if(s.state==='salt'){
     tone='#a3281f';txt='المزامنة واقفة: البيانات على الجهاز ده متشفرة بمفتاح مختلف عن الحساب';
     btn='<button class="btn" data-act="sync-join" style="padding:7px 12px;font-size:12px;white-space:nowrap">اربط الجهاز</button>';
-  } else {
+  } else if(s.state==='err'||s.state==='signin'){
     tone='#a36a1f';txt='المزامنة لسه ما اشتغلتش'+(u&&u.email?'<div style="font-weight:600;font-size:11px;opacity:.8;margin-top:2px;direction:ltr;text-align:right">'+u.email+'</div>':'');
     btn='<button class="btn" data-act="sync-now" style="padding:7px 12px;font-size:12px;white-space:nowrap">جرّب دلوقتي</button>';
+  } else {
+    tone='#6b7280';txt='جارٍ المزامنة…'+(u&&u.email?'<div style="font-weight:600;font-size:11px;opacity:.8;margin-top:2px;direction:ltr;text-align:right">'+u.email+'</div>':'');
+    btn='';
   }
   return '<div class="card pad" style="margin-top:10px;border-color:'+tone+'33;background:'+tone+'0f;display:flex;gap:10px;align-items:center;justify-content:space-between">'+
     '<div style="font-size:12.5px;font-weight:700;color:'+tone+';line-height:1.6">'+txt+'</div>'+btn+'</div>';
