@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 10:35 · صفحة التتبع';
-window.__VER__='20270102-1035';
+window.__BUILD__='2027-01-02 · 11:00 · تحديث التتبع عند الطلب';
+window.__VER__='20270102-1100';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -916,7 +916,8 @@ function paperChip(p){
    is filled in: a missing reading shows as missing. */
 var TRKSITE={'2895':{code:'D6361',lat:30.472028,lon:30.997028,area:'الحمول'},
              '9341':{code:'D5089',lat:31.215167,lon:30.852361,area:'الرياض'}};
-var TRK={docs:{},at:0,busy:false,err:'',loaded:false,tries:0};
+var TRK={docs:{},at:0,busy:false,err:'',loaded:false,tries:0,baseline:{},reqAt:0,pollUntil:0,polling:false,note:''};
+var TRKFB={project:'connect-one-b0e4b',key:'AIzaSyAkTypwY8HAzafxHAVjl6xXS8Ovg97z0rw',pollMs:12000,waitMs:6*60*1000};
 var TRKSTALE=45; /* minutes after which a reading is called old */
 function trkPlate(p){var d=String(p==null?'':p).replace(/\D/g,'');return d?d.slice(-4):''}
 function trkSite(c){return TRKSITE[trkPlate(c.plate)]||TRKSITE[trkPlate(c.name)]||null}
@@ -935,6 +936,54 @@ function trkRead(d){ /* normalise one document, tolerating field aliases */
   var etaAt=d.eta_at||null;
   return {plate:trkPlate(d.plate||d.__id||''),driver:d.driver||'',site:d.site||'',place:String(place||''),
           road:road,etaMin:etaMin,etaAt:etaAt,readMs:readMs,status:String(d.status||''),raw:d};
+}
+/* Ask the car-watch agent for a fresh portal reading: the app writes one
+   request document and then polls its own two readings. The app itself never
+   calls the fleet portal. */
+function trkSendRequest(ts){
+  var url='https://firestore.googleapis.com/v1/projects/'+TRKFB.project+
+          '/databases/(default)/documents/tracking/_request?key='+TRKFB.key;
+  var body={fields:{requested_at:{integerValue:String(ts)},
+                    requested_by:{stringValue:'app'},
+                    state:{stringValue:'pending'}}};
+  try{
+    return fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},
+                      body:JSON.stringify(body)}).catch(function(){return null});
+  }catch(e){return Promise.resolve(null)}
+}
+function trkRequestFresh(){
+  if(TRK.busy)return;
+  var now=Date.now();
+  TRK.baseline={};Object.keys(TRK.docs).forEach(function(k){TRK.baseline[k]=TRK.docs[k].readMs||0});
+  TRK.reqAt=now;TRK.pollUntil=now+TRKFB.waitMs;TRK.note='';TRK.busy=true;TRK.polling=true;TRK.tries=0;
+  trkSendRequest(now);
+  render();
+  trkPollTick();
+}
+function trkPollTick(){
+  if(!TRK.polling)return;
+  if(Date.now()>TRK.pollUntil){
+    TRK.polling=false;TRK.busy=false;TRK.reqAt=0;
+    TRK.note='مفيش قراءة جديدة وصلت لحد دلوقتي. اللي فوق هو آخر قراءة مع وقتها.';
+    render();toast('مفيش قراءة جديدة');return;
+  }
+  try{
+    if(!window.CLOUD||!CLOUD.tracking){TRK.polling=false;TRK.busy=false;TRK.reqAt=0;TRK.err='nosync';render();return}
+    CLOUD.tracking().then(function(r){
+      if(r&&r.ok){
+        var fresh=false,m={};
+        (r.docs||[]).forEach(function(d){
+          var x=trkRead(d);if(!x||!x.plate)return;
+          m[x.plate]=x;
+          if((x.readMs||0)>(TRK.baseline[x.plate]||0))fresh=true;
+        });
+        TRK.docs=m;TRK.at=Date.now();TRK.loaded=true;
+        if(fresh){TRK.polling=false;TRK.busy=false;TRK.reqAt=0;TRK.note='';render();toast('وصلت قراءة جديدة');return}
+      }
+      render();
+      TRK.pollTimer=setTimeout(trkPollTick,TRKFB.pollMs);
+    }).catch(function(){TRK.pollTimer=setTimeout(trkPollTick,TRKFB.pollMs)});
+  }catch(e){TRK.pollTimer=setTimeout(trkPollTick,TRKFB.pollMs)}
 }
 function trkFetch(){
   if(TRK.busy)return;
@@ -984,6 +1033,13 @@ function viewTracking(){
   if(!TRK.loaded&&!TRK.busy&&TRK.tries<3&&(!TRK.err||TRK.err==='signin')&&window.CLOUD&&CLOUD.currentUser&&CLOUD.currentUser())setTimeout(trkFetch,0);
   var h='<div class="hd"><h2>🛰️ التتبع</h2><button class="lnk" data-act="trk-refresh"'+((TRK.busy)?' disabled':'')+'>'+(TRK.busy?'جارٍ التحديث…':'↻ تحديث')+'</button></div>';
   h+='<div class="xs muted" style="margin:-4px 0 10px">آخر تحديث: '+(TRK.at?trkClock(TRK.at):'—')+'</div>';
+  if(TRK.reqAt&&TRK.polling){
+    var secs=Math.max(0,Math.round((Date.now()-TRK.reqAt)/1000));
+    h+='<div class="card pad" style="margin-bottom:10px;background:var(--gold-l,#fbf6ea);border:1px solid #efe1bd"><div style="font-size:13px;font-weight:800">طلبنا قراءة جديدة من متابعة العربيات…</div>'+
+       '<div class="xs muted" style="margin-top:4px">بنستنى تيجي، وبنحدّث الصفحة أول ما توصل. (منذ '+arNum(secs)+' ثانية · بنستنى لحد ٦ دقايق)</div></div>';
+  }else if(TRK.note){
+    h+='<div class="xs" style="margin:-4px 0 10px;color:#a3281f">'+esc(TRK.note)+'</div>';
+  }
   if(TRK.err==='signin')h+=emptyBox('مش مسجل دخول','سجّل الدخول عشان تشوف قراءات العربيات.');
   else if(TRK.err==='nosync')h+=emptyBox('المزامنة مقفولة','قراءات التتبع بتيجي من حساب الشركة. راجع الإعدادات.');
   else if(TRK.err&&TRK.err!=='err')h+=emptyBox('مش عارف أقرا القراءات','حاول تحدّث تاني. ('+esc(TRK.err)+')');
@@ -2311,7 +2367,7 @@ document.addEventListener('click',function(ev){
     case 'add-mnt': openMaint(); break;
     case 'add-mnt-car': openMaint(null,id); break;
     case 'go-cars': U.tab='cars'; render(); break;
-    case 'trk-refresh': TRK.tries=0; trkFetch(); break;
+    case 'trk-refresh': trkRequestFresh(); break;
     case 'set-odo': closeSheet(); openOdo(id); break;
     case 'quick-parse': {
       var line=((el('q_line')||{}).value||'').trim();
