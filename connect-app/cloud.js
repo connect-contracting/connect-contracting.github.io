@@ -757,10 +757,12 @@ var CLOUD={
       return {ok:true};
     }).then(function(r){
       if(!r.ok)return r;
-      return pushAll(user).then(function(n){
-        return pullSince(user,0).then(function(p){
-          lastPull=p.last;
-          if(p.count)V.save();
+      /* pull first: a device must learn about a deletion before it pushes, or
+         its stale copy overwrites the tombstone and the record comes back */
+      return pullSince(user,0).then(function(p){
+        lastPull=p.last;
+        if(p.count)V.save();
+        return pushAll(user).then(function(n){
           setSync('ok','',{pushed:n,pulled:p.count});
           return {ok:true,pushed:n,pulled:p.count};
         });
@@ -775,10 +777,12 @@ var CLOUD={
     if(syncing)return Promise.resolve({ok:false,why:'busy'});
     if(!isOwnerEmail(user.email)){setSync('viewer','viewer');return Promise.resolve({ok:false,why:'viewer'})}
     syncing=true;
-    return pushAll(user).then(function(n){
-      return pullSince(user,lastPull).then(function(p){
-        lastPull=p.last;syncing=false;
-        if(p.count)V.save();
+    /* pull first, then push (see start) */
+    return pullSince(user,lastPull).then(function(p){
+      lastPull=p.last;
+      if(p.count)V.save();
+      return pushAll(user).then(function(n){
+        syncing=false;
         setSync('ok','',{pushed:n,pulled:p.count});
         return {ok:true,pushed:n,pulled:p.count};
       });
