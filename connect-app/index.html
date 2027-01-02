@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 10:30 · صفحة التتبع';
-window.__VER__='20270102-1030';
+window.__BUILD__='2027-01-02 · 10:35 · صفحة التتبع';
+window.__VER__='20270102-1035';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -916,7 +916,7 @@ function paperChip(p){
    is filled in: a missing reading shows as missing. */
 var TRKSITE={'2895':{code:'D6361',lat:30.472028,lon:30.997028,area:'الحمول'},
              '9341':{code:'D5089',lat:31.215167,lon:30.852361,area:'الرياض'}};
-var TRK={docs:{},at:0,busy:false,err:'',loaded:false};
+var TRK={docs:{},at:0,busy:false,err:'',loaded:false,tries:0};
 var TRKSTALE=45; /* minutes after which a reading is called old */
 function trkPlate(p){var d=String(p==null?'':p).replace(/\D/g,'');return d?d.slice(-4):''}
 function trkSite(c){return TRKSITE[trkPlate(c.plate)]||TRKSITE[trkPlate(c.name)]||null}
@@ -941,8 +941,8 @@ function trkFetch(){
   TRK.busy=true;TRK.err='';render();
   function done(r){
     TRK.busy=false;
-    if(r&&r.ok){var m={};(r.docs||[]).forEach(function(d){var x=trkRead(d);if(x&&x.plate)m[x.plate]=x});TRK.docs=m;TRK.at=Date.now();TRK.loaded=true}
-    else TRK.err=(r&&r.why)||'err';
+    if(r&&r.ok){TRK.tries=0;var m={};(r.docs||[]).forEach(function(d){var x=trkRead(d);if(x&&x.plate)m[x.plate]=x});TRK.docs=m;TRK.at=Date.now();TRK.loaded=true}
+    else {TRK.err=(r&&r.why)||'err';TRK.tries=(TRK.tries||0)+1}
     try{render()}catch(e){}
   }
   try{
@@ -981,7 +981,7 @@ function trkCard(c){
   return h;
 }
 function viewTracking(){
-  if(!TRK.loaded&&!TRK.busy&&!TRK.err)setTimeout(trkFetch,0);
+  if(!TRK.loaded&&!TRK.busy&&TRK.tries<3&&(!TRK.err||TRK.err==='signin')&&window.CLOUD&&CLOUD.currentUser&&CLOUD.currentUser())setTimeout(trkFetch,0);
   var h='<div class="hd"><h2>🛰️ التتبع</h2><button class="lnk" data-act="trk-refresh"'+((TRK.busy)?' disabled':'')+'>'+(TRK.busy?'جارٍ التحديث…':'↻ تحديث')+'</button></div>';
   h+='<div class="xs muted" style="margin:-4px 0 10px">آخر تحديث: '+(TRK.at?trkClock(TRK.at):'—')+'</div>';
   if(TRK.err==='signin')h+=emptyBox('مش مسجل دخول','سجّل الدخول عشان تشوف قراءات العربيات.');
@@ -2311,7 +2311,7 @@ document.addEventListener('click',function(ev){
     case 'add-mnt': openMaint(); break;
     case 'add-mnt-car': openMaint(null,id); break;
     case 'go-cars': U.tab='cars'; render(); break;
-    case 'trk-refresh': trkFetch(); break;
+    case 'trk-refresh': TRK.tries=0; trkFetch(); break;
     case 'set-odo': closeSheet(); openOdo(id); break;
     case 'quick-parse': {
       var line=((el('q_line')||{}).value||'').trim();
