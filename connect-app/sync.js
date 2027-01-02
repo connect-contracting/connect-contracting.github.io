@@ -70,6 +70,26 @@ function mergeSnapshots(local,remote){
     del[c]=mergeDel(ld[c],rd[c]);
     out[c]=mergeList(ls[c],rs[c],del[c],c);
   });
+  /* One plan day is (date, team, staff, kind). The same day could arrive under
+     two different record ids (two devices, or an import that did not look before
+     it added), and then the plan showed the day twice or three times. Collapse
+     any such group to the newest copy and tombstone the rest, so the copies die
+     on the server too instead of coming back on the next pull. */
+  var seenKey={},keepDays=[],dropDays=[];
+  (out.workdays||[]).forEach(function(r){
+    if(!r||!r.date||!r.staffId){keepDays.push(r);return}
+    var k=r.date+'|'+(r.team||1)+'|'+r.staffId+'|'+(r.kind||'work');
+    if(!seenKey[k]){seenKey[k]=r;keepDays.push(r);return}
+    var a=seenKey[k];
+    var win=stamp(r)>stamp(a)?r:a, lose=(win===r)?a:r;
+    keepDays[keepDays.indexOf(lose)]=win;seenKey[k]=win;dropDays.push(lose);
+  });
+  if(dropDays.length){
+    var nowMs=Date.now();
+    del.workdays=del.workdays||{};
+    dropDays.forEach(function(r){if(r&&r.id)del.workdays[r.id]=Math.max(+del.workdays[r.id]||0,nowMs)});
+    out.workdays=keepDays;
+  }
   out.settings=mergeObj(ls.settings,rs.settings);
   out.bonuses=mergeObj(ls.bonuses,rs.bonuses);
   out.salaryOverrides=mergeObj(ls.salaryOverrides,rs.salaryOverrides);
