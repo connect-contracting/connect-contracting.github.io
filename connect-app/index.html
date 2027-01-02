@@ -277,7 +277,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
 window.__BUILD__='2027-01-02 · 08:15 · ربط الجهاز';
-window.__VER__='20270102-0815';
+window.__VER__='20270102-0830';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -288,7 +288,7 @@ window.__VER__='20270102-0815';
 </script>
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=8"></script>
-<script src="cloud.js?v=21"></script>
+<script src="cloud.js?v=22"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
@@ -2519,15 +2519,37 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
     else if(a==='set-bal'){if(accById(i))openBalance(i);}
   }catch(e){}},80);
 }catch(e){}})();
+  /* One-time cleanup: 36 test records created while testing the account sync on
+     2027-01-02 06:12 were copied onto the phone before they were removed from the
+     account, so they showed up twice in the daily plan. They are not the owner's
+     data. This drops them from this device with a tombstone so they cannot come
+     back. Nothing else is touched. */
+  function purgeTestBatch(){
+    try{
+      if(!window.VAULT||!VAULT.state)return 0;
+      var st=VAULT.state()||{};
+      if(!st.workdays&&!st.maintenance)return 0;
+      var del={},n=0;
+      ['workdays','maintenance'].forEach(function(c){
+        (st[c]||[]).forEach(function(r){
+          var ca=+((r&&r.createdAt)||0);
+          if(ca>=1798870365000&&ca<=1798870366000){del[c]=del[c]||{};del[c][r.id]=Date.now();n++}
+        });
+      });
+      if(n){VAULT.merge({state:{},del:del});try{VAULT.save()}catch(e){}}
+      return n;
+    }catch(e){return 0}
+  }
+  setInterval(function(){try{if(purgeTestBatch())render()}catch(e){}},5000);
   window.__APP_RELOAD__=function(){try{reloadFromStorage()}catch(e){}};
   window.__APP_SHEET__=openSheet;window.__APP_CLOSE_SHEET__=closeSheet;window.__APP_TOAST__=toast;
   try{
     if(window.CLOUD){
       CLOUD.attach(window.VAULT);
-      CLOUD.load().then(function(){
-        var u=CLOUD.currentUser();
-        if(!u)return;
-        CLOUD.start(u).catch(function(){});
+      CLOUD.authReady().then(function(u){
+        purgeTestBatch();
+        if(!u){try{render()}catch(e){}return;}
+        CLOUD.start(u).then(function(){try{render()}catch(e){}}).catch(function(){});
         setInterval(function(){if(document.visibilityState==='visible')CLOUD.sync(CLOUD.currentUser()).catch(function(){})},60000);
         document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')CLOUD.sync(CLOUD.currentUser()).catch(function(){})});
       }).catch(function(){});
