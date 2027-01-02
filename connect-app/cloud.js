@@ -21,6 +21,8 @@ var CFG={
 };
 var SDK='https://www.gstatic.com/firebasejs/10.14.1/';
 var A=null,F=null,fb=null,ready=null,unsub=null,syncing=false,lastPull=0;
+/* true once Firebase has told us whether a saved session exists */
+var authKnown=false;
 /* What the sync is doing right now, so the app can show it instead of failing
    silently: off | ok | salt | viewer | signin | err */
 var SYNC={state:'off',why:'',at:0,pushed:0,pulled:0,err:''};
@@ -485,6 +487,7 @@ function mountSettings(host,after){
 
 /* called with the password just typed at sign-in: it becomes the data key */
 function afterSignIn(user,pw,after){
+  authKnown=true;
   try{localStorage.setItem('c1_ok','1')}catch(e){}
   if(!V&&window.VAULT)V=window.VAULT;
   if(user&&!isOwnerEmail(user.email))return viewerEnter(pw).then(function(r){if(after)after();return r});
@@ -722,11 +725,14 @@ var CLOUD={
   /* Firebase restores a saved session asynchronously: right after load()
      currentUser is still null for a moment. Waiting for the first auth state
      stops the app from deciding 'not signed in' and never starting the sync. */
+  /* the app hides the sync line until this is true, so it never shows a
+     false 'not signed in' while the saved session is still loading */
+  authKnown:function(){return authKnown},
   authReady:function(){
     return load().then(function(){
-      if(A.currentUser)return A.currentUser;
+      if(A.currentUser){authKnown=true;return A.currentUser;}
       return new Promise(function(res){
-        var un=A.onAuthStateChanged(function(u){try{un()}catch(e){}res(u||null)},function(){try{un()}catch(e){}res(null)});
+        var un=A.onAuthStateChanged(function(u){authKnown=true;try{un()}catch(e){}res(u||null)},function(){authKnown=true;try{un()}catch(e){}res(null)});
       });
     }).catch(function(){return null});
   },
