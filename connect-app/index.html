@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 05:30 · أدوات';
-window.__VER__='20270102-0530';
+window.__BUILD__='2027-01-02 · 05:50 · أدوات';
+window.__VER__='20270102-0550';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -294,7 +294,7 @@ window.__VER__='20270102-0530';
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2027-01-02 · 05:30 · أدوات');
+var BUILD=(window.__BUILD__||'2027-01-02 · 05:50 · أدوات');
 var SITELINKS={'D6361':'https://goo.gl/maps/BEn99BX6nLWXAikn7','D5089':'https://goo.gl/maps/Tz4QwRGq747TsjBQ9'};
 function siteUrl(site,rec){
   var k=String(site||'').trim().toUpperCase();
@@ -2418,8 +2418,8 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
   var tl=document.getElementById('chTools');
   if(tl)tl.onclick=function(){
     var url='https://www.connect-cont.com/connect-app/tools/';
-    var w=null;try{w=window.open('about:blank','_blank')}catch(e){}
-    try{if(w&&!w.closed)w.location.href=url;else location.href=url}catch(e){location.href=url}
+    var w=null;try{w=window.open(url,'_blank')}catch(e){}
+    if(!w)location.href=url;
   };
   var s2=document.getElementById('btnSections');
   if(s2)s2.onclick=function(){if(chooseOn())return;chooseShow();try{history.pushState({k:'choose'},'','#choose')}catch(e){}};
