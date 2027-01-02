@@ -120,6 +120,11 @@ function authMsg(e){
 }
 
 /* ------------------------------------------------------------ account io */
+/* One dataset for both logins: the personal Gmail account opens the work
+   account's data (XxUuw...) instead of its own old copy. That copy stays in
+   Firestore untouched as an archive; nothing is mirrored, there is one set. */
+var DATA_UID={'nRjO6Pfv2bMxD5480HwrrKN91ta2':'XxUuwJCtTjZgGlSM3pEDOiwKPJ83'};
+function dataUid(user){var u=(user&&user.uid)||'';return DATA_UID[u]||u}
 function accRef(uid){return fb.db.doc(F,'acc/'+uid)}
 function recRef(uid,docId){return fb.db.doc(F,'acc/'+uid+'/r/'+docId)}
 function devRef(uid,devId){return fb.db.doc(F,'acc/'+uid+'/dev/'+devId)}
@@ -171,10 +176,10 @@ function unify(pw){
   });
 }
 function ensureSalt(){
-  return fb.db.getDoc(accRef(A.currentUser.uid)).then(function(snap){
+  return fb.db.getDoc(accRef(dataUid(A.currentUser))).then(function(snap){
     if(snap.exists()&&snap.data().salt)return snap.data().salt;
     var s=V.salt()||b64u(rnd(16));
-    return fb.db.setDoc(accRef(A.currentUser.uid),{salt:s,createdAt:Date.now()},{merge:true}).then(function(){return s});
+    return fb.db.setDoc(accRef(dataUid(A.currentUser)),{salt:s,createdAt:Date.now()},{merge:true}).then(function(){return s});
   });
 }
 function askOldPassword(){
@@ -192,9 +197,9 @@ function askOldPassword(){
 
 /* ensure the account document exists and its salt matches this device */
 function ensureAccount(user){
-  return fb.db.getDoc(accRef(user.uid)).then(function(snap){
+  return fb.db.getDoc(accRef(dataUid(user))).then(function(snap){
     if(!snap.exists()){
-      return fb.db.setDoc(accRef(user.uid),{salt:V.salt(),createdAt:Date.now()}).then(function(){
+      return fb.db.setDoc(accRef(dataUid(user)),{salt:V.salt(),createdAt:Date.now()}).then(function(){
         return {salt:V.salt(),created:true};
       });
     }
@@ -223,7 +228,7 @@ function pushAll(user){
     docs.forEach(function(d,i){
       var payload={col:d.col,u:d.u,ct:cts[i]};
       if(d.del)payload.del=true;
-      batch.set(recRef(user.uid,d.id),payload);
+      batch.set(recRef(dataUid(user),d.id),payload);
     });
     return batch.commit().then(function(){return docs.length});
   });
@@ -231,7 +236,7 @@ function pushAll(user){
 
 /* pull records newer than what we already have, decrypt, merge, save */
 function pullSince(user,since){
-  var q=fb.db.query(fb.db.collection(F,'acc/'+user.uid+'/r'),fb.db.where('u','>',since||0),fb.db.orderBy('u'),fb.db.limit(400));
+  var q=fb.db.query(fb.db.collection(F,'acc/'+dataUid(user)+'/r'),fb.db.where('u','>',since||0),fb.db.orderBy('u'),fb.db.limit(400));
   return fb.db.getDocs(q).then(function(sn){
     if(sn.empty)return {count:0,last:since||0};
     var rows=[],last=since||0;
@@ -251,15 +256,15 @@ function pullSince(user,since){
 }
 
 function touchDevice(user){
-  return fb.db.setDoc(devRef(user.uid,devId()),{name:deviceName(),ua:(navigator.userAgent||'').slice(0,120),seen:Date.now()},{merge:true}).catch(function(){});
+  return fb.db.setDoc(devRef(dataUid(user),devId()),{name:deviceName(),ua:(navigator.userAgent||'').slice(0,120),seen:Date.now()},{merge:true}).catch(function(){});
 }
 function listDevices(user){
-  return fb.db.getDocs(fb.db.collection(F,'acc/'+user.uid+'/dev')).then(function(sn){
+  return fb.db.getDocs(fb.db.collection(F,'acc/'+dataUid(user)+'/dev')).then(function(sn){
     var out=[];sn.forEach(function(d){var x=d.data();out.push({id:d.id,name:x.name||'جهاز',seen:x.seen||0,thisOne:d.id===devId()})});
     out.sort(function(a,b){return (b.seen||0)-(a.seen||0)});return out;
   });
 }
-function removeDevice(user,id){return fb.db.deleteDoc(devRef(user.uid,id))}
+function removeDevice(user,id){return fb.db.deleteDoc(devRef(dataUid(user),id))}
 
 /* ------------------------------------------------------------------ api */
 /* ------------------------------------------------- settings card */
@@ -524,6 +529,7 @@ var SHARE_LS='c1_share_key';
 
 function isOwnerEmail(e){return OWNER_EMAILS.indexOf(String(e||'').toLowerCase())>=0}
 function ownerUidNow(){return (A&&A.currentUser&&A.currentUser.uid)||SHARE_OWNER}
+function dataUidNow(){return (A&&A.currentUser)?dataUid(A.currentUser):SHARE_OWNER}
 function shareRef(){return fb.db.doc(F,'share/'+ownerUidNow())}
 function shareKeyGet(){try{return localStorage.getItem(SHARE_LS)||''}catch(e){return ''}}
 function shareKeySet(v){try{if(v)localStorage.setItem(SHARE_LS,v);else localStorage.removeItem(SHARE_LS)}catch(e){}}
@@ -659,8 +665,8 @@ function viewerEnter(pw){
 /* ------------------------------------------------ daily auto backup */
 var BAK_LS='c1_bak_day',BAK_AT='c1_bak_at',BAK_ERR='c1_bak_err',BAK_KEEP=7;
 function todayKey(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-function bakCol(){return fb.db.collection(F,'acc/'+ownerUidNow()+'/b')}
-function bakRef(day){return fb.db.doc(F,'acc/'+ownerUidNow()+'/b/'+day)}
+function bakCol(){return fb.db.collection(F,'acc/'+dataUidNow()+'/b')}
+function bakRef(day){return fb.db.doc(F,'acc/'+dataUidNow()+'/b/'+day)}
 function bakMeta(){var o={day:null,at:0,err:null};try{o.day=localStorage.getItem(BAK_LS);o.at=+(localStorage.getItem(BAK_AT)||0);o.err=localStorage.getItem(BAK_ERR)}catch(e){}return o}
 function autoBackup(user){
   try{
@@ -747,7 +753,7 @@ var CLOUD={
     return ensureAccount(user).then(function(a){
       var mine=V.salt();
       if(a.salt&&a.salt!==mine){setSync('salt','salt');return {ok:false,why:'salt'}}
-      if(!a.salt)return fb.db.setDoc(accRef(user.uid),{salt:mine},{merge:true}).then(function(){return {ok:true}});
+      if(!a.salt)return fb.db.setDoc(accRef(dataUid(user)),{salt:mine},{merge:true}).then(function(){return {ok:true}});
       return {ok:true};
     }).then(function(r){
       if(!r.ok)return r;
