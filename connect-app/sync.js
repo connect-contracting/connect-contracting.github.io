@@ -61,6 +61,13 @@ function mergeSnapshots(local,remote){
   out.createdAt=Math.min(+ls.createdAt||Date.now(),+rs.createdAt||Date.now());
   out.updatedAt=Math.max(+ls.updatedAt||0,+rs.updatedAt||0);
   out.trash=(ls.trash||[]).concat(rs.trash||[]);
+  /* Keys the app keeps outside the synced collections (safety records, one-time
+     flags, backup stamps) are not part of the merge protocol. A merge used to drop
+     them, so after every pull the device lost its safety dates and its already-seeded
+     flags and then re-seeded them: the safety card flipped between two counts on
+     load. Carry those keys through untouched. */
+  Object.keys(rs).forEach(function(k){ if(!(k in out)) out[k]=rs[k]; });
+  Object.keys(ls).forEach(function(k){ if(!(k in out)) out[k]=ls[k]; });
   return {state:out,del:del};
 }
 /* stamp a record before it is written locally */
