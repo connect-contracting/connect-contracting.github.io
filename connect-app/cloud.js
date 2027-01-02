@@ -21,6 +21,15 @@ var CFG={
 };
 var SDK='https://www.gstatic.com/firebasejs/10.14.1/';
 var A=null,F=null,fb=null,ready=null,unsub=null,syncing=false,lastPull=0;
+/* What the sync is doing right now, so the app can show it instead of failing
+   silently: off | ok | salt | viewer | signin | err */
+var SYNC={state:'off',why:'',at:0,pushed:0,pulled:0,err:''};
+function setSync(state,why,extra){
+  SYNC.state=state;SYNC.why=why||'';
+  if(state==='ok')SYNC.at=Date.now();
+  if(extra){if(extra.pushed!=null)SYNC.pushed=extra.pushed;if(extra.pulled!=null)SYNC.pulled=extra.pulled;if(extra.err)SYNC.err=extra.err}
+  try{if(state==='ok')localStorage.setItem('c1_last_sync',String(SYNC.at))}catch(e){}
+}
 var V=null;   /* vault api, set by the app */
 
 function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
@@ -133,11 +142,19 @@ function deviceName(){
    one once, then re-encrypt and verify before anything is swapped. */
 function unify(pw){
   return ensureSalt().then(function(salt){
-    if(V.salt()&&salt&&V.salt()!==salt){ /* different install salt: keep this device's, update the account */
-      return fb.db.setDoc(accRef(A.currentUser.uid),{salt:V.salt()},{merge:true}).then(function(){return V.salt()});
+    /* The account's salt is the company's key: this device joins it rather than
+       re-pointing the account at its own salt (which used to orphan the records
+       the other devices had already pushed). */
+    if(V.salt()&&salt&&V.salt()!==salt){
+      return V.resalt(pw,salt).then(function(r){
+        if(r&&r.ok)return salt;
+        setSync('salt','salt');
+        return null;
+      });
     }
     return salt;
   }).then(function(salt){
+    if(!salt)return {ok:false,why:'salt'};
     if(V.isOpen())return V.rekey(pw).then(function(r){return r.ok?{ok:true,rekeyed:true}:r});
     return V.openWithPassword(pw,salt).then(function(r){
       if(r.ok)return r;
@@ -473,7 +490,8 @@ function afterSignIn(user,pw,after){
   if(user&&!isOwnerEmail(user.email))return viewerEnter(pw).then(function(r){if(after)after();return r});
   return unify(pw).then(function(r){
     if(!r.ok){
-      alert(r.why==='old'?'باسورد البيانات القديم غلط — البيانات زي ما هي، جرّب تاني.'
+      alert(r.why==='old'?'باسورد البيانات القديمة غلط — البيانات زي ما هي، جرّب تاني.'
+                          :r.why==='salt'?'البيانات على الجهاز ده متشفرة بكلمة سر مختلفة عن الحساب. سجّل خروج وادخل بكلمة سر الحساب، أو من الإعدادات اعمل نسخة احتياطية قبل أي حاجة.'
                           :'مش قادر أفتح البيانات بالباسورد ده.');
       return {ok:false,why:r.why};
     }
@@ -704,13 +722,14 @@ var CLOUD={
   signIn:function(cb){load().then(function(){signInScreen(cb)}).catch(function(){cb&&cb(null)})},
   signOut:function(){try{localStorage.removeItem('c1_ok')}catch(e){}return load().then(function(){return fb.auth.signOut()})},
   start:function(user){
-    if(user&&!isOwnerEmail(user.email))return Promise.resolve({ok:false,why:'viewer'});
+    if(!user){setSync('signin','signin');return Promise.resolve({ok:false,why:'signin'})}
+    if(!isOwnerEmail(user.email)){setSync('viewer','viewer');return Promise.resolve({ok:false,why:'viewer'})}
     if(unsub){unsub();unsub=null}
     touchDevice(user);
     setTimeout(function(){autoBackup(user)},5000);
     return ensureAccount(user).then(function(a){
       var mine=V.salt();
-      if(a.salt&&a.salt!==mine)return {ok:false,why:'salt'};
+      if(a.salt&&a.salt!==mine){setSync('salt','salt');return {ok:false,why:'salt'}}
       if(!a.salt)return fb.db.setDoc(accRef(user.uid),{salt:mine},{merge:true}).then(function(){return {ok:true}});
       return {ok:true};
     }).then(function(r){
@@ -719,22 +738,34 @@ var CLOUD={
         return pullSince(user,0).then(function(p){
           lastPull=p.last;
           if(p.count)V.save();
+          setSync('ok','',{pushed:n,pulled:p.count});
           return {ok:true,pushed:n,pulled:p.count};
         });
       });
+    }).catch(function(e){
+      setSync('err','',{err:(e&&e.code)||String((e&&e.message)||e)});
+      return {ok:false,err:(e&&e.code)||'err'};
     });
   },
   sync:function(user){
-    if(syncing||!user)return Promise.resolve({ok:false});
-    if(!isOwnerEmail(user.email))return Promise.resolve({ok:false,why:'viewer'});
+    if(!user){setSync('signin','signin');return Promise.resolve({ok:false,why:'signin'})}
+    if(syncing)return Promise.resolve({ok:false,why:'busy'});
+    if(!isOwnerEmail(user.email)){setSync('viewer','viewer');return Promise.resolve({ok:false,why:'viewer'})}
     syncing=true;
     return pushAll(user).then(function(n){
       return pullSince(user,lastPull).then(function(p){
         lastPull=p.last;syncing=false;
         if(p.count)V.save();
+        setSync('ok','',{pushed:n,pulled:p.count});
         return {ok:true,pushed:n,pulled:p.count};
       });
-    }).catch(function(e){syncing=false;return {ok:false,err:(e&&e.code)||'err'}});
+    }).catch(function(e){syncing=false;setSync('err','',{err:(e&&e.code)||'err'});return {ok:false,err:(e&&e.code)||'err'}});
+  },
+  status:function(){return SYNC},
+  syncNow:function(){
+    var u=A&&A.currentUser;
+    if(!u)return Promise.resolve({ok:false,why:'signin'});
+    return CLOUD.sync(u);
   },
   accountSalt:function(){
     return load().then(function(){

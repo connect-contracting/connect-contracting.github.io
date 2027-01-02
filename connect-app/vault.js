@@ -170,6 +170,18 @@ window.VAULT={
       });
     }).catch(function(e){return {ok:false,why:(e&&e.message)||'err'}});
   },
+  /* move an open store onto the account's salt (joining an existing account):
+     same password, re-encrypted under the salt the other devices already use */
+  resalt:function(pw,saltB64){
+    if(!key)return Promise.resolve({ok:false,why:'locked'});
+    if(!saltB64)return Promise.resolve({ok:false,why:'nosalt'});
+    var prev=curSalt;
+    curSalt=saltB64;
+    return window.VAULT.rekey(pw).then(function(r){
+      if(!r||!r.ok){curSalt=prev;return r||{ok:false,why:'rekey'}}
+      return {ok:true};
+    });
+  },
   state:function(){
     var raw=mem['connect_ops_v1'];
     return raw?JSON.parse(raw):{};

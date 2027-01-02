@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 05:50 · أدوات';
-window.__VER__='20270102-0550';
+window.__BUILD__='2027-01-02 · 08:00 · مزامنة';
+window.__VER__='20270102-0800';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -288,13 +288,13 @@ window.__VER__='20270102-0550';
 </script>
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=8"></script>
-<script src="cloud.js?v=19"></script>
+<script src="cloud.js?v=20"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2027-01-02 · 05:50 · أدوات');
+var BUILD=(window.__BUILD__||'2027-01-02 · 08:00 · مزامنة');
 var SITELINKS={'D6361':'https://goo.gl/maps/BEn99BX6nLWXAikn7','D5089':'https://goo.gl/maps/Tz4QwRGq747TsjBQ9'};
 function siteUrl(site,rec){
   var k=String(site||'').trim().toUpperCase();
@@ -633,10 +633,44 @@ function monthBar(m){
   '</div>';
 }
 
+/* ---------------------------------------------------------- sync status --
+   The app used to sync (or not) in silence. One line on the home screen says
+   what is happening, so "the data is only on this phone" is visible. */
+function syncAgo(ts){
+  var d=Math.max(0,Date.now()-ts)/60000;
+  if(d<1)return 'دلوقتي';
+  if(d<60)return Math.round(d)+' دقيقة';
+  var h=Math.round(d/60);if(h<24)return h+' ساعة';
+  return Math.round(h/24)+' يوم';
+}
+function syncStrip(){
+  var C=window.CLOUD;if(!C||!C.status)return '';
+  var s={};try{s=C.status()||{}}catch(e){}
+  var u=null;try{u=C.currentUser()}catch(e){}
+  var tone='#8a8f98',txt='',btn='';
+  if(!u){
+    tone='#a3281f';txt='البيانات على الجهاز ده بس — مش مسجل دخول';
+    btn='<button class="btn" data-act="sync-signin" style="padding:7px 12px;font-size:12px;white-space:nowrap">تسجيل الدخول</button>';
+  } else if(s.state==='ok'){
+    tone='#0d7a4a';txt='متزامن'+(s.at?' · آخر مزامنة '+syncAgo(s.at):'');
+    btn='<button class="btn" data-act="sync-now" style="padding:7px 12px;font-size:12px;white-space:nowrap">مزامنة</button>';
+  } else if(s.state==='viewer'){
+    return '';
+  } else if(s.state==='salt'){
+    tone='#a3281f';txt='المزامنة واقفة: البيانات على الجهاز ده متشفرة بمفتاح مختلف عن الحساب';
+  } else {
+    tone='#a36a1f';txt='المزامنة لسه ما اشتغلتش';
+    btn='<button class="btn" data-act="sync-now" style="padding:7px 12px;font-size:12px;white-space:nowrap">جرّب دلوقتي</button>';
+  }
+  return '<div class="card pad" style="margin-top:10px;border-color:'+tone+'33;background:'+tone+'0f;display:flex;gap:10px;align-items:center;justify-content:space-between">'+
+    '<div style="font-size:12.5px;font-weight:700;color:'+tone+';line-height:1.6">'+txt+'</div>'+btn+'</div>';
+}
+
 /* -------------------------------------------------------------------- home */
 function viewHome(){
   var m=U.month,t=monthTotals(m),h='';
   h+=monthBar(m);
+  h+=syncStrip();
   h+='<div class="stats">';
   h+='<div class="stat hero"><div class="k">'+(t.net>=0?'الصافي بعد المصروف':'الفرق (مصروف أكتر من وارد)')+'</div><div class="v money">'+money(Math.abs(t.net))+' <span style="font-size:14px;font-weight:700;opacity:.75">ج.م</span></div><div class="s">الوارد '+money(t.deposits)+' − المصروف '+money(t.total)+'</div></div>';
   h+='<div class="stat"><div class="k">الإيداعات</div><div class="v money" style="color:var(--green)">'+money(t.deposits)+'</div><div class="s">ج.م</div></div>';
@@ -2211,6 +2245,25 @@ document.addEventListener('click',function(ev){
     case 'report-img': exportReportImage(id||U.month); break;
     case 'report-csv': reportCSV(id||U.month); break;
     case 'restore-auto': restoreAuto(); break;
+    case 'sync-now': {
+      var Cs=window.CLOUD;
+      if(!Cs||!Cs.syncNow)return;
+      toast('بيزامن…');
+      Cs.syncNow().then(function(r){
+        render();
+        toast(r&&r.ok?'اتزامن':'المزامنة ما اشتغلتش — شوف الإعدادات');
+      }).catch(function(){toast('المزامنة ما اشتغلتش')});
+      break;
+    }
+    case 'sync-signin': {
+      var Cg=window.CLOUD;
+      if(!Cg)return;
+      Cg.signIn(function(user,pw){
+        if(!user)return;
+        Cg.afterSignIn(user,pw).then(function(){location.reload()}).catch(function(){location.reload()});
+      });
+      break;
+    }
     case 'add-dep': openDeposit(); break;
     case 'set-bal': closeSheet(); openBalance(id); break;
     case 'save-bal': {
@@ -2457,7 +2510,7 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
     }
   }catch(e){}
 };</script>
-<script src="vault.js?v=14"></script>
+<script src="vault.js?v=15"></script>
 <script src="wh.js?v=3"></script>
 <script>document.write('<script src="safety.js?v=' + Date.now() + '"><\/script>');</script>
 </body>
