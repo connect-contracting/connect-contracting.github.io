@@ -215,6 +215,10 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 .choose-card.alt .choose-ic{background:var(--gold-l);color:var(--gold)}
 .choose-t{display:block;font-size:16.5px;font-weight:800;color:var(--ink);line-height:1.2}
 .choose-d{display:block;font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.4}
+.boot{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.boot.off{display:none}
+.boot img{width:58px;height:58px;border-radius:16px;box-shadow:0 8px 20px rgba(13,28,46,.16)}
+.boot b{font-size:15px;font-weight:800;color:var(--ink2)}
 .choose-foot{font-size:11.5px;color:var(--ink2);opacity:.7;margin-top:14px;text-align:center}
 @media (min-width:700px){
   .stats{grid-template-columns:repeat(4,1fr)}
@@ -223,6 +227,7 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 </style>
 </head>
 <body>
+<div class="boot" id="boot"><img src="https://www.connect-cont.com/logo-icon-180.png" alt=""><b>بيفتح…</b></div>
 <div class="choose" id="choose" aria-hidden="true">
   <div class="choose-brand">
     <img src="https://www.connect-cont.com/logo-icon-180.png" alt="">
@@ -276,8 +281,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 20:40 · الأدوات';
-window.__VER__='20270102-2040';
+window.__BUILD__='2027-01-02 · 20:45 · الدخول قبل أي حاجة';
+window.__VER__='20270102-2045';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -2649,7 +2654,7 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
   };
   var s2=document.getElementById('btnSections');
   if(s2)s2.onclick=function(){if(chooseOn())return;chooseShow();try{history.pushState({k:'choose'},'','#choose')}catch(e){}};
-  if(!__sec)chooseShow();
+  /* the chooser waits for a signed-in session (see the CLOUD boot below) */
 })();
 (function(){try{
   var m=(location.hash||'').match(/\/s\/([a-z-]+)(?:\/([^\/]+))?/);if(!m)return;
@@ -2695,13 +2700,26 @@ function chooseOn(){var c=document.getElementById('choose');return !!(c&&c.class
   try{
     if(window.CLOUD){
       CLOUD.attach(window.VAULT);
-      CLOUD.authReady().then(function(u){
-        purgeTestBatch();
-        if(!u){try{render()}catch(e){}return;}
+      function bootDone(){var b=document.getElementById('boot');if(b)b.classList.add('off')}
+      function bootIn(u){
+        bootDone();
+        if(!__sec)chooseShow();
         CLOUD.start(u).then(function(){try{render()}catch(e){}}).catch(function(){});
         setInterval(function(){if(document.visibilityState==='visible')CLOUD.sync(CLOUD.currentUser()).catch(function(){})},60000);
         document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')CLOUD.sync(CLOUD.currentUser()).catch(function(){})});
-      }).catch(function(){});
+      }
+      function bootOut(){
+        /* nothing behind the sign-in screen: no chooser, no tabs, no data */
+        chooseHide();
+        bootDone();
+        try{render()}catch(e){}
+        CLOUD.signIn(function(user){if(user)bootIn(user)});
+      }
+      CLOUD.authReady().then(function(u){
+        purgeTestBatch();
+        if(!u){bootOut();return;}
+        bootIn(u);
+      }).catch(function(){bootOut()});
     }
   }catch(e){}
 };</script>
