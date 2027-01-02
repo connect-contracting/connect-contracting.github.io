@@ -17,14 +17,30 @@ function byId(list){
   (list||[]).forEach(function(r){if(r&&r.id)m[r.id]=r});
   return m;
 }
-function mergeList(a,b,del){
+function mergeList(a,b,del,col){
   var A=byId(a),B=byId(b),out=[],ids={},k;
   for(k in A)ids[k]=1;
   for(k in B)ids[k]=1;
   for(k in ids){
     var ra=A[k],rb=B[k];
     var pick;
-    if(ra&&rb)pick=stamp(rb)>stamp(ra)?rb:ra;
+    if(ra&&rb){
+      pick=stamp(rb)>stamp(ra)?rb:ra;
+      /* A bank balance of zero is "not set yet", not a fact. A device that still
+         held the default zeros could push them with a fresh stamp and wipe a real
+         balance. A deliberate zero carries zeroed:true from the balance sheet. */
+      if(col==='accounts'){
+        var lose=(pick===ra)?rb:ra;
+        if(!(+pick.balance>0)&&!(pick.zeroed===true)&&+lose.balance>0){
+          var fixed={},fk;
+          for(fk in pick)fixed[fk]=pick[fk];
+          fixed.balance=+lose.balance;
+          fixed.updatedAt=lose.updatedAt||pick.updatedAt;
+          fixed.u=Math.max(stamp(pick),stamp(lose))+1;
+          pick=fixed;
+        }
+      }
+    }
     else pick=ra||rb;
     var d=+(del&&del[k]||0);
     if(d&&d>=stamp(pick))continue;   /* deleted on some device after the last edit */
@@ -52,7 +68,7 @@ function mergeSnapshots(local,remote){
   var del={},out={},k;
   COLLECTIONS.forEach(function(c){
     del[c]=mergeDel(ld[c],rd[c]);
-    out[c]=mergeList(ls[c],rs[c],del[c]);
+    out[c]=mergeList(ls[c],rs[c],del[c],c);
   });
   out.settings=mergeObj(ls.settings,rs.settings);
   out.bonuses=mergeObj(ls.bonuses,rs.bonuses);
