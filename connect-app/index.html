@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 08:05 · مزامنة';
-window.__VER__='20270102-0805';
+window.__BUILD__='2027-01-02 · 08:15 · ربط الجهاز';
+window.__VER__='20270102-0815';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -288,13 +288,13 @@ window.__VER__='20270102-0805';
 </script>
 <script src="photos.js?v=8"></script>
 <script src="sync.js?v=8"></script>
-<script src="cloud.js?v=20"></script>
+<script src="cloud.js?v=21"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2027-01-02 · 08:05 · مزامنة');
+var BUILD=(window.__BUILD__||'2027-01-02 · 08:15 · ربط الجهاز');
 var SITELINKS={'D6361':'https://goo.gl/maps/BEn99BX6nLWXAikn7','D5089':'https://goo.gl/maps/Tz4QwRGq747TsjBQ9'};
 function siteUrl(site,rec){
   var k=String(site||'').trim().toUpperCase();
@@ -658,6 +658,7 @@ function syncStrip(){
     return '';
   } else if(s.state==='salt'){
     tone='#a3281f';txt='المزامنة واقفة: البيانات على الجهاز ده متشفرة بمفتاح مختلف عن الحساب';
+    btn='<button class="btn" data-act="sync-join" style="padding:7px 12px;font-size:12px;white-space:nowrap">اربط الجهاز</button>';
   } else {
     tone='#a36a1f';txt='المزامنة لسه ما اشتغلتش'+(u&&u.email?'<div style="font-weight:600;font-size:11px;opacity:.8;margin-top:2px;direction:ltr;text-align:right">'+u.email+'</div>':'');
     btn='<button class="btn" data-act="sync-now" style="padding:7px 12px;font-size:12px;white-space:nowrap">جرّب دلوقتي</button>';
@@ -2253,6 +2254,29 @@ document.addEventListener('click',function(ev){
         render();
         toast(r&&r.ok?'اتزامن':'المزامنة ما اشتغلتش — شوف الإعدادات');
       }).catch(function(){toast('المزامنة ما اشتغلتش')});
+      break;
+    }
+    case 'sync-join': {
+      var Cj=window.CLOUD;
+      if(!Cj||!Cj.joinAccount)return;
+      var SH=window.__APP_SHEET__,CL=window.__APP_CLOSE_SHEET__;
+      if(!SH){var pp=prompt('باسورد التطبيق');if(pp)Cj.joinAccount(pp).then(function(r){render();toast(r&&r.ok?'اتربط الحساب':'مش قادر — اتأكد من الباسورد')});return}
+      SH('ربط الجهاز بالحساب',
+        '<div class="xs muted" style="line-height:1.8;margin-bottom:10px">البيانات على الجهاز ده متشفرة بكلمة سر مختلفة عن الحساب، عشان كده المزامنة واقفة. اكتب باسورد التطبيق مرة واحدة، والجهاز هينضم للحساب من غير ما يتمسح أي حاجة.</div>'+
+        '<label class="f"><span>باسورد التطبيق</span><input id="jpw" type="password" autocomplete="current-password" placeholder="••••••••"></label>'+
+        '<div class="xs" id="jmsg" style="min-height:16px;font-weight:700;color:#a3281f"></div>',
+        '<button class="btn primary wide" id="jgo">اربط</button>');
+      var jgo=document.getElementById('jgo');
+      if(jgo)jgo.onclick=function(){
+        var v=(document.getElementById('jpw')||{}).value||'';
+        var msg=document.getElementById('jmsg');
+        if(!v){if(msg)msg.textContent='اكتب الباسورد';return}
+        jgo.disabled=true;jgo.textContent='بيربط…';
+        Cj.joinAccount(v).then(function(r){
+          if(r&&r.ok){if(CL)CL();render();toast('اتربط — المزامنة شغالة')}
+          else{jgo.disabled=false;jgo.textContent='اربط';if(msg)msg.textContent=(r&&r.why==='resalt')?'الباسورد غلط':'مش قادر أربط دلوقتي'}
+        }).catch(function(){jgo.disabled=false;jgo.textContent='اربط';if(msg)msg.textContent='مش قادر أربط دلوقتي'});
+      };
       break;
     }
     case 'sync-signin': {

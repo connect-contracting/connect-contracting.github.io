@@ -762,6 +762,22 @@ var CLOUD={
     }).catch(function(e){syncing=false;setSync('err','',{err:(e&&e.code)||'err'});return {ok:false,err:(e&&e.code)||'err'}});
   },
   status:function(){return SYNC},
+  /* A device whose key drifted from the account's joins the account with one
+     password entry: nothing is deleted, the local store is re-encrypted under
+     the account's salt and everything is pushed. */
+  joinAccount:function(pw){
+    var u=A&&A.currentUser;
+    if(!u)return Promise.resolve({ok:false,why:'signin'});
+    if(!pw)return Promise.resolve({ok:false,why:'nopw'});
+    return ensureAccount(u).then(function(a){
+      if(!a.salt)return {ok:false,why:'nosalt'};
+      if(a.salt===V.salt())return CLOUD.start(u);
+      return V.resalt(pw,a.salt).then(function(r){
+        if(!r||!r.ok)return {ok:false,why:'resalt'};
+        return CLOUD.start(u);
+      });
+    }).catch(function(e){return {ok:false,why:(e&&e.code)||'err'}});
+  },
   syncNow:function(){
     var u=A&&A.currentUser;
     if(!u)return Promise.resolve({ok:false,why:'signin'});
