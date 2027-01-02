@@ -281,8 +281,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 20:55 · حماية الرصيد من الصفر';
-window.__VER__='20270102-2055';
+window.__BUILD__='2027-01-02 · 21:10 · بلانة بلا تكرار';
+window.__VER__='20270102-2110';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -292,7 +292,7 @@ window.__VER__='20270102-2055';
 }catch(e){}})();
 </script>
 <script src="photos.js?v=8"></script>
-<script src="sync.js?v=10"></script>
+<script src="sync.js?v=11"></script>
 <script src="cloud.js?v=26"></script>
 <script src="tracker.js?v=1"></script>
 <script>window.__APP_MAIN__=function(){
@@ -2327,7 +2327,12 @@ document.addEventListener('click',function(ev){
           edited=true;
         }
       }else{
-        d.ids.forEach(function(sid){S.workdays.push({id:uid('w'),date:d.date,staffId:sid,site:d.site,action:d.action,kind:d.kind,overnight:d.overnight,note:d.note,team:d.team,createdAt:Date.now()})});
+        d.ids.forEach(function(sid){
+          /* the same person on the same day in the same team is one record, not two */
+          var ex=S.workdays.filter(function(x){return x.date===d.date&&(x.team||1)===d.team&&x.staffId===sid&&(x.kind||'work')===(d.kind||'work')})[0];
+          if(ex){ex.site=d.site;ex.action=d.action;ex.overnight=d.overnight;ex.note=d.note;edited=true;return}
+          S.workdays.push({id:uid('w'),date:d.date,staffId:sid,site:d.site,action:d.action,kind:d.kind,overnight:d.overnight,note:d.note,team:d.team,createdAt:Date.now()});
+        });
       }
       save();U.month=monthOf(d.date);U.tab=U.tab==='home'?'days':U.tab;closeSheet();render();toast(edited?msg:'تم تسجيل '+d.ids.length+' يوم');
       break;
