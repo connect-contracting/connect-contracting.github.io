@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 08:00 · مزامنة';
-window.__VER__='20270102-0800';
+window.__BUILD__='2027-01-02 · 08:05 · مزامنة';
+window.__VER__='20270102-0805';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -294,7 +294,7 @@ window.__VER__='20270102-0800';
 
 /* ------------------------------------------------------------------ utils */
 var KEY='connect_ops_v1';
-var BUILD=(window.__BUILD__||'2027-01-02 · 08:00 · مزامنة');
+var BUILD=(window.__BUILD__||'2027-01-02 · 08:05 · مزامنة');
 var SITELINKS={'D6361':'https://goo.gl/maps/BEn99BX6nLWXAikn7','D5089':'https://goo.gl/maps/Tz4QwRGq747TsjBQ9'};
 function siteUrl(site,rec){
   var k=String(site||'').trim().toUpperCase();
@@ -652,14 +652,14 @@ function syncStrip(){
     tone='#a3281f';txt='البيانات على الجهاز ده بس — مش مسجل دخول';
     btn='<button class="btn" data-act="sync-signin" style="padding:7px 12px;font-size:12px;white-space:nowrap">تسجيل الدخول</button>';
   } else if(s.state==='ok'){
-    tone='#0d7a4a';txt='متزامن'+(s.at?' · آخر مزامنة '+syncAgo(s.at):'');
+    tone='#0d7a4a';txt='متزامن'+(s.at?' · آخر مزامنة '+syncAgo(s.at):'')+'<div style="font-weight:600;font-size:11px;opacity:.8;margin-top:2px;direction:ltr;text-align:right">'+(u.email||'')+'</div>';
     btn='<button class="btn" data-act="sync-now" style="padding:7px 12px;font-size:12px;white-space:nowrap">مزامنة</button>';
   } else if(s.state==='viewer'){
     return '';
   } else if(s.state==='salt'){
     tone='#a3281f';txt='المزامنة واقفة: البيانات على الجهاز ده متشفرة بمفتاح مختلف عن الحساب';
   } else {
-    tone='#a36a1f';txt='المزامنة لسه ما اشتغلتش';
+    tone='#a36a1f';txt='المزامنة لسه ما اشتغلتش'+(u&&u.email?'<div style="font-weight:600;font-size:11px;opacity:.8;margin-top:2px;direction:ltr;text-align:right">'+u.email+'</div>':'');
     btn='<button class="btn" data-act="sync-now" style="padding:7px 12px;font-size:12px;white-space:nowrap">جرّب دلوقتي</button>';
   }
   return '<div class="card pad" style="margin-top:10px;border-color:'+tone+'33;background:'+tone+'0f;display:flex;gap:10px;align-items:center;justify-content:space-between">'+
