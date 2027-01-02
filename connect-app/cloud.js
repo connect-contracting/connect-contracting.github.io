@@ -719,6 +719,17 @@ var CLOUD={
   attach:function(vault){V=vault},
   load:load,
   currentUser:function(){return A?A.currentUser:null},
+  /* Firebase restores a saved session asynchronously: right after load()
+     currentUser is still null for a moment. Waiting for the first auth state
+     stops the app from deciding "not signed in" and never starting the sync. */
+  authReady:function(){
+    return load().then(function(){
+      if(A.currentUser)return A.currentUser;
+      return new Promise(function(res){
+        var un=A.onAuthStateChanged(function(u){try{un()}catch(e){}res(u||null)},function(){try{un()}catch(e){}res(null)});
+      });
+    }).catch(function(){return null});
+  },
   signIn:function(cb){load().then(function(){signInScreen(cb)}).catch(function(){cb&&cb(null)})},
   signOut:function(){try{localStorage.removeItem('c1_ok')}catch(e){}return load().then(function(){return fb.auth.signOut()})},
   start:function(user){
