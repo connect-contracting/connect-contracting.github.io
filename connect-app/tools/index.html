@@ -71,7 +71,7 @@
 <meta name="robots" content="noindex,nofollow">
 <div id="cgate2" style="position:fixed;inset:0;z-index:2147483646;background:#080c12;display:flex;align-items:center;justify-content:center;padding:26px;font-family:Tahoma,'Segoe UI',sans-serif;direction:rtl;text-align:center;color:#e8edf3">
   <div style="max-width:340px">
-    <div style="width:46px;height:46px;margin:0 auto 14px;border-radius:14px;border:2px solid #2a3a4d;border-top-color:#4a9eff;animation:cg2spin .9s linear infinite"></div>
+    <div id="cg2spin" style="width:46px;height:46px;margin:0 auto 14px;border-radius:14px;border:2px solid #2a3a4d;border-top-color:#4a9eff;animation:cg2spin .9s linear infinite"></div>
     <div style="font-size:15px;font-weight:800;margin-bottom:10px">بنتحقق من الدخول…</div>
     <div id="cg2msg" style="font-size:12.5px;line-height:2;opacity:.75">أدوات كونكت ون لحساب الشركة المسجل في التطبيق.</div>
     <a id="cg2back" href="../" style="display:none;margin-top:18px;font-size:13px;font-weight:800;color:#7cc4ff;text-decoration:none">تسجيل الدخول من التطبيق ←</a>
@@ -84,7 +84,7 @@
   var CFG={apiKey:"AIzaSyAkTypwY8HAzafxHAVjl6xXS8Ovg97z0rw",authDomain:"connect-one-b0e4b.firebaseapp.com",projectId:"connect-one-b0e4b",storageBucket:"connect-one-b0e4b.firebasestorage.app",messagingSenderId:"477448788605",appId:"1:477448788605:web:028a78b8348c26510e6f14"};
   var done=false,timer=null;
   function unlock(){if(done)return;done=true;clearTimeout(timer);var g=document.getElementById('cgate2');if(g&&g.parentNode)g.parentNode.removeChild(g);}
-  function block(msg){var m=document.getElementById('cg2msg');if(m)m.textContent=msg;var b=document.getElementById('cg2back');if(b)b.style.display='inline-block';var s=document.querySelector('#cgate2 div div div');if(s)s.style.display='none';}
+  function block(msg){var m=document.getElementById('cg2msg');if(m)m.textContent=msg;var b=document.getElementById('cg2back');if(b)b.style.display='inline-block';var s=document.getElementById('cg2spin');if(s)s.style.display='none';}
   function offlineOk(){try{return localStorage.getItem('c1_ok')==='1'}catch(e){return false}}
   timer=setTimeout(function(){if(!done){if(offlineOk())unlock();else block('مش قادر أتأكد من الدخول دلوقتي. افتح التطبيق وسجّل الدخول، وبعدها ارجع للأدوات.');}},6000);
   try{
