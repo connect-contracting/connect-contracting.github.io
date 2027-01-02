@@ -721,7 +721,7 @@ var CLOUD={
   currentUser:function(){return A?A.currentUser:null},
   /* Firebase restores a saved session asynchronously: right after load()
      currentUser is still null for a moment. Waiting for the first auth state
-     stops the app from deciding "not signed in" and never starting the sync. */
+     stops the app from deciding 'not signed in' and never starting the sync. */
   authReady:function(){
     return load().then(function(){
       if(A.currentUser)return A.currentUser;
