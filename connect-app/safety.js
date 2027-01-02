@@ -153,6 +153,9 @@
  }
 }
 
+  /* the folder that holds every certificate file: a requirement with no file
+     of its own opens this instead of being a dead chip */
+  var FOLDER = 'https://drive.google.com/drive/folders/10Crj2C1m0ZIwQvhd2gvG-e438f1ZJwYK';
   var LINKS = {
  "حمادة": {
   "medical": "https://drive.google.com/file/d/1i248m_ZIOORge5EVO1pCHVmGYljqqB9F/view",
@@ -437,9 +440,7 @@
     var body = list.map(function (x) {
       var lk = (d0[x.p.id] || {}).links || {};
       var chips = x.st.rows.map(function (r) {
-        /* no certificate file for this requirement: the chip opens the Drive
-           folder that holds the certificates, so every chip is still a link. */
-        var href = lk[r.req.k] || FOLDER;
+        var href = lk[r.req.k];
         var c = chip(r.st.level, r.req.t + ': ' + r.st.text + (href ? ' 🔗' : ''));
         if (!href) return c;
         return '<a href="' + String(href).replace(/"/g, '%22') + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">' + c + '</a>';
