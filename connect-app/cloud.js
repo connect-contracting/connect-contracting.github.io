@@ -468,6 +468,7 @@ function mountSettings(host,after){
 
 /* called with the password just typed at sign-in: it becomes the data key */
 function afterSignIn(user,pw,after){
+  try{localStorage.setItem('c1_ok','1')}catch(e){}
   if(!V&&window.VAULT)V=window.VAULT;
   if(user&&!isOwnerEmail(user.email))return viewerEnter(pw).then(function(r){if(after)after();return r});
   return unify(pw).then(function(r){
@@ -701,7 +702,7 @@ var CLOUD={
   load:load,
   currentUser:function(){return A?A.currentUser:null},
   signIn:function(cb){load().then(function(){signInScreen(cb)}).catch(function(){cb&&cb(null)})},
-  signOut:function(){return load().then(function(){return fb.auth.signOut()})},
+  signOut:function(){try{localStorage.removeItem('c1_ok')}catch(e){}return load().then(function(){return fb.auth.signOut()})},
   start:function(user){
     if(user&&!isOwnerEmail(user.email))return Promise.resolve({ok:false,why:'viewer'});
     if(unsub){unsub();unsub=null}
