@@ -276,8 +276,8 @@ select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.o
 /* build stamp + stale-HTML guard. The host caches index.html for 10 minutes, so a
    newer published build reloads this page once onto a fresh URL. Bump both values
    here and version.json on every deploy. */
-window.__BUILD__='2027-01-02 · 10:20 · صفحة التتبع';
-window.__VER__='20270102-1020';
+window.__BUILD__='2027-01-02 · 10:25 · صفحة التتبع';
+window.__VER__='20270102-1025';
 (function(){try{
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()})
     .then(function(j){var v=j&&j.v;if(!v||v===window.__VER__)return;
@@ -921,7 +921,8 @@ var TRKSTALE=45; /* minutes after which a reading is called old */
 function trkPlate(p){var d=String(p==null?'':p).replace(/\D/g,'');return d?d.slice(-4):''}
 function trkSite(c){return TRKSITE[trkPlate(c.plate)]||TRKSITE[trkPlate(c.name)]||null}
 function trkMin(ms){var m=Math.round((Date.now()-ms)/60000);return isFinite(m)&&m>0?m:0}
-function trkAgo(ms){var m=trkMin(ms);if(m<1)return 'الآن';if(m<60)return 'منذ '+m+' دقيقة';var h=Math.floor(m/60),r=m%60;return 'منذ '+h+' ساعة'+(r?' و'+r+' د':'')}
+function arNum(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
+function trkAgo(ms){var m=trkMin(ms);if(m<1)return 'الآن';if(m<60)return 'منذ '+arNum(m)+' دقيقة';var h=Math.floor(m/60),r=m%60;return 'منذ '+arNum(h)+' ساعة'+(r?' و'+arNum(r)+' د':'')}
 function trkClock(v){if(!v)return '';var d=(v instanceof Date)?v:new Date(v);if(isNaN(d.getTime()))return '';try{return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 function trkNum(v){if(v==null||v==='')return null;var n=Number(v);return isFinite(n)?n:null}
 function trkRead(d){ /* normalise one document, tolerating field aliases */
@@ -952,7 +953,7 @@ function trkFetch(){
 function trkRow(k,v,strong){return '<div class="row" style="gap:6px;margin-top:5px"><div class="xs muted" style="flex:0 0 96px">'+k+'</div><div class="'+(strong?'':'xs')+'" style="font-weight:'+(strong?'800':'700')+';flex:1">'+v+'</div></div>'}
 function trkCard(c){
   var site=trkSite(c),plate=trkPlate(c.plate),r=TRK.docs[plate]||null;
-  var title=esc((c.driver?c.driver+' · ':'')+c.name);
+  var nm=esc(c.name);var title=(c.driver&&c.name.indexOf(c.driver)<0)?esc(c.driver)+' · '+nm:nm;
   var h='<div class="card pad" style="margin-bottom:10px">';
   h+='<div class="row"><div class="grow"><div style="font-weight:800;font-size:15px">'+title+'</div>'+
      '<div class="xs muted">'+esc(c.plate||'')+(site?' · '+site.code+' · '+esc(site.area):'')+'</div></div>';
